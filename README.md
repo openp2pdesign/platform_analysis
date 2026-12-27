@@ -2,26 +2,75 @@
 
 [![PyPI version](https://badge.fury.io/py/platform_analysis.svg)](https://badge.fury.io/py/platform_analysis) [![Documentation Status](https://readthedocs.org/projects/platform-analysis/badge/?version=latest)](http://platform-analysis.readthedocs.io/en/latest/?badge=latest)
 
-A Python library for Social Network Analysis of online collaboration platforms and tools like Twitter, YouTube and Git, Hg, SVN, GitHub, GitLab, BitBucket repositories.
+*platform_analysis* is a Python library for studying (open) collaboration on platforms. It reads what people do together, for example in a Git repository or in a GitHub discussion, and turns it into a network of interactions over time, ready for Social Network Analysis.
+
+**About the name.** *open_platform_analysis* would describe the library better, because it studies open collaboration. The name stays *platform_analysis* because publications cite it.
+
+## How it works
+
+Each person is a node. Each interaction is a link, from the person who acts to the person who is reached.
+
+In **Git**, each person is linked to everyone who changed the same file before:
+
+![Three commits by Alice, Bob and Carol. Each person is linked to who changed the same file before.](doc/images/model/git.svg)
+
+In **GitHub issues**, each person is linked (a) to everyone who wrote before in the discussion, and (b) to the people they mention:
+
+![An issue by Alice and two comments by Bob and Carol, with links to earlier participants and to mentioned people.](doc/images/model/github-issues.svg)
+
+## Platforms
+
+| Platform | Today |
+|---|---|
+| Git | works |
+| GitHub issues | works |
+| GitHub pull requests | partly: bots and checks are planned |
+| Mercurial, Subversion | partly: the history is read, but there are no links yet |
+| Discourse | partly: one topic works, a whole site does not |
+| Twitter | partly: needs version 1.1 of the Twitter API, not tested with the real service |
+| Mailman | planned: the old code does not run on Python 3 |
+| OpenMetaDesign, YouTube, GitLab, BitBucket | planned: there is no code yet |
+
+The page [How interactions are counted](doc/interactions.rst) explains the rules, the figures and the limits for each platform.
 
 ## Install
 
+You need Python 3.9 or later. The published version is on PyPI:
+
 `pip install platform_analysis`
+
+To install the version in this folder, with the changes in [CHANGELOG.md](CHANGELOG.md) that are not published yet:
+
+`pip install .`
+
+## Run the tests
+
+From this folder. The tests use small invented data and no internet, but they need `git`.
+
+```
+pip install . -r requirements-dev.txt
+python -m pytest
+```
 
 ## Documentation
 
 [http://platform-analysis.readthedocs.io/en/latest/](http://platform-analysis.readthedocs.io/en/latest/)
 
+## How to cite
+
+For the method, cite the article:
+
+> Menichinelli, M. (2017). A data-driven approach for understanding Open Design. Mapping social interactions in collaborative processes on GitHub. *The Design Journal*, *20*(sup1), S3643–S3658. https://doi.org/10.1080/14606925.2017.1352869
+
+For the software, cite the library, and write which version you used:
+
+> Menichinelli, M. (2017). openp2pdesign/platform_analysis: v0.2: EAD12|2017 Design for Next - Rome [computer software]. https://doi.org/10.5281/zenodo.399292
+
+BibTeX files: [article](doc/dfn.bib), [software](doc/p_a.bib). Results made with versions 0.2 and 0.31 can differ from the current ones: see [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 [LGPL](https://www.gnu.org/licenses/lgpl-3.0.en.html)
-
-## Research
-
-<div class="csl-bib-body" style="line-height: 2; padding-left: 2em; text-indent:-2em;">
-  <div class="csl-entry">Menichinelli, M. (2017). A data-driven approach for understanding Open Design. Mapping social interactions in collaborative processes on GitHub. <i>The Design Journal</i>, <i>20</i>(sup1), S3643–S3658. https://doi.org/10.1080/14606925.2017.1352869</div>
-  <span class="Z3988" title="url_ver=Z39.88-2004&amp;ctx_ver=Z39.88-2004&amp;rfr_id=info%3Asid%2Fzotero.org%3A2&amp;rft_id=info%3Adoi%2F10.1080%2F14606925.2017.1352869&amp;rft_val_fmt=info%3Aofi%2Ffmt%3Akev%3Amtx%3Ajournal&amp;rft.genre=article&amp;rft.atitle=A%20data-driven%20approach%20for%20understanding%20Open%20Design.%20Mapping%20social%20interactions%20in%20collaborative%20processes%20on%20GitHub&amp;rft.jtitle=The%20Design%20Journal&amp;rft.volume=20&amp;rft.issue=sup1&amp;rft.aufirst=Massimo&amp;rft.aulast=Menichinelli&amp;rft.au=Massimo%20Menichinelli&amp;rft.date=2017-09-06&amp;rft.pages=S3643-S3658&amp;rft.spage=S3643&amp;rft.epage=S3658&amp;rft.issn=1460-6925"></span>
-</div>
 
 ## Credits
 
