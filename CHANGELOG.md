@@ -51,9 +51,15 @@ GitHub:
 - Each fork, pull request, merge and assignment keeps its own link.
 - Pull requests that are not merged are not labelled as merged.
 - The assignee of a pull request is a username, not an object.
+- These do not stop the analysis any more: no permission to list the collaborators, deleted accounts, and comments on commits outside the main branch. A warning says what could not be read.
+- Deleted accounts have no links. GitHub shows all of them as one account, `ghost`, and before it was counted as one person.
+- Each analysis starts with an empty network. Before, the second repository was added to the first one. To join them, use the option `graph`.
+- There is no fixed wait of 10 seconds for each commit. PyGithub waits when GitHub asks for it.
 
 Time:
 
+- `time_analysis` combines the types of interaction also for each user. Before, `structure="combined"` did nothing with `focus="user"`.
+- `type_stats` gives the totals of each user with `focus="user"`. Before, it gave nothing, or an error.
 - `graph_to_pandas_time_series` accepts commits in different time zones.
 - `endopen` is a year (a number). Before, it became a date in 1970.
 - A network without links gives an empty time series and an empty analysis. Before, it was an error, for all the platforms.
@@ -69,10 +75,13 @@ Time:
 
 ### Removed
 
+- The e-mail addresses of GitHub accounts. The nodes still have the attribute `email`, always `None`.
 - The module `utils` and the function `git.convert_log_to_dict`. They read the log of Git as JSON, which is not used any more. The package `splitstream` is not needed any more.
 
 ### Added
 
+- The module `github_data`: it reads a GitHub repository into one file, continues if the connection drops, and counts from the file without internet, also until a date.
+- The nodes of GitHub have a `kind`: `person`, `bot`, `organization`, `repository` or `unknown`. Bots are marked, not removed.
 - The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives a network of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
