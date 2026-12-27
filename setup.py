@@ -10,6 +10,7 @@ from distutils.core import setup
 setup(
     name='platform_analysis',
     packages=['platform_analysis'],
+    python_requires='>=3.9',
     install_requires=[
         "PyGithub",
         "networkx",
