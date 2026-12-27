@@ -82,7 +82,16 @@ Time:
 
 - The module `github_data`: it reads a GitHub repository into one file, continues if the connection drops, and counts from the file without internet, also until a date.
 - The nodes of GitHub have a `kind`: `person`, `bot`, `organization`, `repository` or `unknown`. Bots are marked, not removed.
-- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives a network of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
+- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives two networks of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
+- Two networks of people in `actions.people_network`, which are never mixed:
+  - `answered`, directed, the default: a message links its author to the person answered and to the people mentioned.
+  - `took_part`, undirected: a message links its author to everybody who wrote before in the same discussion.
+  - In both, a change links its author to everybody who changed the same item before. There is one link for each person, or one for each earlier message or change with `each_earlier=True`, as in 2017.
+  - A reply does not count also as joined. To invite and to remove people are only in the full network.
+  - With `since` and `until` there are only the links of a period. They are calculated on the whole history.
+  - Each network says which rule it uses, also in the saved GraphML file.
+- `github_data.discussions_network` gives `took_part` for the discussions of issues and pull requests of GitHub. **To compare platforms, use `took_part` on both.** The other results of Git and GitHub do not change.
+- The time series accept undirected networks, and keep who acts in the first column.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
 - The configuration of Read the Docs, `.readthedocs.yaml`.
