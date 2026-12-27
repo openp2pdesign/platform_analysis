@@ -1,12 +1,11 @@
-#from distutils.core import setup
 from setuptools import setup
 
 # read the contents of your README file
 from pathlib import Path
 this_directory = Path(__file__).parent
-long_description = (this_directory / "README.md").read_text()
+long_description = (this_directory / "README.md").read_text(
+    encoding="utf-8")
 
-from distutils.core import setup
 setup(
     name='platform_analysis',
     packages=['platform_analysis'],
@@ -23,6 +22,8 @@ setup(
     ],
     version='0.31',
     description='A Python library for Social Network Analysis of (open) collaboration on platforms like Git and GitHub',
+    long_description=long_description,
+    long_description_content_type='text/markdown',
     author='Massimo Menichinelli',
     author_email='info@openp2pdesign.org',
     url='https://github.com/openp2pdesign/platform_analysis',
