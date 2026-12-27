@@ -236,8 +236,44 @@ def add_link(graph, first, second, link_type, action, names):
         endopen=datetime.datetime.now().year, **attributes)
 
 
+def read_moment(date, time):
+    """
+    A date as a moment, in UTC. A day without a time gets the time given: its
+    start or its end.
+    """
+
+    if isinstance(date, str):
+        try:
+            if len(date) == 10:
+                date = datetime.date.fromisoformat(date)
+            else:
+                date = datetime.datetime.fromisoformat(date)
+        except ValueError:
+            raise ValueError("The date %r cannot be read: write it as "
+                             "2016-12-22" % date) from None
+    if not isinstance(date, datetime.datetime):
+        date = datetime.datetime.combine(date, time)
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=datetime.timezone.utc)
+    return date
+
+
+def period(since, until):
+    """
+    The first and the last moment of a period. Without since it has no start,
+    and without until it has no end.
+    """
+
+    first = read_moment(since or datetime.date.min, datetime.time.min)
+    last = read_moment(until or datetime.date.max, datetime.time.max)
+    if first > last:
+        raise ValueError("The period is empty: since (%s) is after until (%s)"
+                         % (since, until))
+    return first, last
+
+
 def people_network(data, non_humans=False, product=None, network="answered",
-                   each_earlier=False):
+                   each_earlier=False, since=None, until=None):
     """
     The network of who interacts with whom, from a list of actions (see
     read_openmeta_actions). There are two networks:
@@ -257,6 +293,11 @@ def people_network(data, non_humans=False, product=None, network="answered",
     earlier message or change, as in Menichinelli (2017). To invite and to
     remove people are only in full_network.
 
+    With since and until, for example "2026-03-01" and "2026-03-31", there are
+    only the links of that period, and who acted in it. Both days count, in
+    UTC. A date with a time is also accepted. The links are the same as in the
+    whole network: they can go to people who acted before the period.
+
     Only people are in the network, unless non_humans is True: then there are
     also bots, things that act, the platform and outside services, and the
     links "acted because of". The product is the name of the app, for the name
@@ -269,6 +310,7 @@ def people_network(data, non_humans=False, product=None, network="answered",
         raise ValueError("The network %r is not one of %s" % (
             network, ", ".join(NETWORKS)))
 
+    first, last = period(since, until)
     graph = nx.MultiDiGraph() if network == "answered" else nx.MultiGraph()
     names = Names(data, product)
     # Who already changed each item, and who already wrote in each discussion
@@ -281,24 +323,28 @@ def people_network(data, non_humans=False, product=None, network="answered",
             continue
         if actor["kind"] != "person" and not non_humans:
             continue
-        if actor["id"] is not None:
+        # Also what is out of the period is a part of the history
+        in_period = first <= action["date"] <= last
+        if in_period and actor["id"] is not None:
             add_node(graph, actor, names)
 
         if verb == "commented" and network == "answered":
-            add_answers(graph, action, names, non_humans)
+            if in_period:
+                add_answers(graph, action, names, non_humans)
         else:
             link_type = "joined the discussion after"
             if verb in CHANGES:
                 link_type = "changed the same item after"
             history = earlier.setdefault(
                 (link_type, thing["kind"], thing["id"]), {})
-            for previous in history.values():
-                add_link(graph, actor, previous, link_type, action, names)
+            if in_period:
+                for previous in history.values():
+                    add_link(graph, actor, previous, link_type, action, names)
             # Each person counts once, or each action
             history[action["id"] if each_earlier else (
                 actor["kind"], actor["id"])] = actor
 
-        if non_humans:
+        if non_humans and in_period:
             add_cause(graph, action, names)
 
     return graph
