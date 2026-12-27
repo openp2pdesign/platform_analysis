@@ -3,9 +3,11 @@ Draw the figures of how platform_analysis rebuilds interactions, one for each
 platform, in the style of the 2017 article (commits.svg and issues.svg).
 
 Run: python make_figures.py [output folder]     (no packages needed)
+The font file IBMPlexSans-Regular-Latin1.woff2 must be in the same folder.
 To add a platform, add a figure at the end. In a figure, each row is one event
 of the platform; each link goes from who acts to whom is reached.
 """
+import base64
 import sys
 from pathlib import Path
 
@@ -16,29 +18,37 @@ GREY, BRACE, BLACK = "#999999", "#eeeeee", "#000000"
 # New ones: replies, and links that non-humans start or cause
 REPLY, OTHER = "#8b63b5", "#5f6b76"
 
-FONT = "Calibri, Carlito, 'Open Sans', sans-serif"
+# The font is inside each figure, so that it looks the same everywhere. It is
+# the original file of IBM, under the SIL Open Font License
+FONT = "'IBM Plex Sans', sans-serif"
+FONT_FILE = Path(__file__).with_name("IBMPlexSans-Regular-Latin1.woff2")
 SIZE, LINE = 20, 24
 X_TEXT, X_BRACE, X_NAME = 20, 262, 296
 PEOPLE = {"Alice": GREEN, "Bob": PINK, "Carol": BLUE}
 
-# Width of the characters of Calibri, in thousandths of the font size
-W = dict(zip(" .,:;'()@-", [226, 252, 250, 267, 267, 221, 303, 303, 894, 306]))
+# Width of the characters of IBM Plex Sans, in thousandths of the font size
+W = dict(zip(" .,:;'()@-", [
+    236, 272, 272, 292, 292, 242, 335, 335, 891, 399]))
 W.update(dict(zip("abcdefghijklmnopqrstuvwxyz", [
-    479, 525, 423, 525, 498, 305, 471, 525, 229, 239, 455, 229, 799, 525, 527,
-    525, 525, 349, 391, 335, 525, 452, 715, 433, 453, 395])))
+    534, 580, 503, 580, 549, 324, 528, 568, 250, 250, 527, 272, 873, 568,
+    560, 580, 580, 367, 487, 351, 568, 492, 768, 507, 499, 464])))
 W.update(dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", [
-    579, 544, 533, 615, 488, 459, 631, 623, 252, 319, 520, 420, 855, 646, 662,
-    517, 673, 543, 459, 487, 642, 567, 890, 519, 487, 468])))
+    641, 653, 621, 671, 583, 559, 695, 707, 400, 510, 634, 501, 812, 707,
+    708, 606, 708, 640, 581, 572, 678, 609, 891, 613, 593, 580])))
 
 
 def width(text, size=SIZE):
-    return sum(W.get(c, 507) for c in text) * size / 1000
+    return sum(W.get(c, 600) for c in text) * size / 1000
 
 
 def text(x, y, words, colour=BLACK, size=SIZE):
+    # The width is written too: without IBM Plex, another font fits in the same
+    # space. Spaces at the end do not count
+    wide = width(words.rstrip(), size)
     words = words.replace("&", "&amp;").replace("<", "&lt;")
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" '
-            f'fill="{colour}">{words}</text>')
+            f'textLength="{wide:.1f}" lengthAdjust="spacingAndGlyphs" '
+            f'fill="{colour}">{words.rstrip()}</text>')
 
 
 def arrow(path, tip, direction, colour):
@@ -178,9 +188,12 @@ def figure(name, title, rows, links, legend, directed=True):
         furthest = max(furthest, X_TEXT + 38 + width(words, 16) + 20)
         y += 23
     w, h = round(furthest + 10), round(y)
+    font = base64.b64encode(FONT_FILE.read_bytes()).decode()
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
            f'width="{w}" height="{h}" font-family="{FONT}" role="img">'
            f'<title>{title}</title>'
+           f"<style>@font-face{{font-family:'IBM Plex Sans';"
+           f"src:url(data:font/woff2;base64,{font}) format('woff2')}}</style>"
            f'<rect width="{w}" height="{h}" fill="#ffffff"/>\n'
            + "\n".join(out) + "\n</svg>\n")
     (OUT / f"{name}.svg").write_text(svg, encoding="utf-8")
@@ -271,9 +284,9 @@ figure("mailman-took-part", "Took part together, in a Mailman mailing list",
 # --- Followers
 figure(
     "twitter", "Connections in Twitter",
-    [("Account 01", grey("Follows account 02"), "Alice", True),
-     ("Account 02", grey("Follows accounts 01 and 03"), "Bob", True),
-     ("Account 03", grey("Follows account 01"), "Carol", True)],
+    [("Account 01", grey("Follows 02"), "Alice", True),
+     ("Account 02", grey("Follows 01 and 03"), "Bob", True),
+     ("Account 03", grey("Follows 01"), "Carol", True)],
     [(0, 1, GREEN, None), (1, 0, PINK, None), (1, 2, PINK, None),
      (2, 0, BLUE, None)],
     [(None, GREY, "follows (in the colour of who follows)")])

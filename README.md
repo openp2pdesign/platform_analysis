@@ -82,6 +82,8 @@ BibTeX files: [article](doc/dfn.bib), [software](doc/p_a.bib). Results made with
 
 [LGPL-3.0-only](https://www.gnu.org/licenses/lgpl-3.0.en.html): version 3 of the GNU Lesser General Public License, and no other version.
 
+The figures use the font IBM Plex Sans, by IBM, under the [SIL Open Font License 1.1](doc/images/model/IBMPlexSans-LICENSE.txt). The font is inside each figure.
+
 ## Credits
 
 [![](doc/images/from_30.png)](https://ec.europa.eu/digital-agenda/en/news/22-new-caps-projects-horizon-2020)
