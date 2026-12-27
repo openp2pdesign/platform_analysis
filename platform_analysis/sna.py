@@ -55,6 +55,10 @@ def graph_to_pandas_time_series(graph):
     Transform a graph into a pandas time series DataFrame. All the dates of
     the interactions (the start column) are in UTC. A graph without links
     gives an empty DataFrame, with the same columns.
+
+    The first person (the column 0) is who acts, also in an undirected
+    network, if its links have the attribute actor_id, as in the module
+    actions.
     """
 
     # List of rows
@@ -82,6 +86,15 @@ def graph_to_pandas_time_series(graph):
             msg = d["msg"]
         else:
             msg = "None"
+        # An undirected link gives its two people in any order
+        if not graph.is_directed() and "actor_id" in d:
+            if d["actor_id"] not in (u, v):
+                raise ValueError(
+                    "The actor_id of a link is %r, but the link is between %r "
+                    "and %r. If you changed the names of the nodes, change "
+                    "actor_id too" % (d["actor_id"], u, v))
+            if d["actor_id"] != u:
+                u, v = v, u
         # Create a new row
         new_row = [
             u,
