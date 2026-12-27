@@ -25,6 +25,10 @@ global_graph = nx.MultiDiGraph()
 github_login = Github()
 
 
+# The kinds of accounts on GitHub
+KINDS = {"User": "person", "Bot": "bot", "Organization": "organization"}
+
+
 def check_none(value_to_check):
     """
     Helper function that checks for None values from the GitHub APIs.
@@ -164,6 +168,10 @@ def clean_graph(graph):
 
     for i in graph.nodes():
         graph.nodes[i]["Label"] = str(i)
+        if "kind" not in graph.nodes[i]:
+            # A name from git without an account, or only from a mention
+            graph.nodes[i]["kind"] = (
+                "bot" if str(i).endswith("[bot]") else "unknown")
         if "owner" not in graph.nodes[i]:
             graph.nodes[i]["owner"] = "No"
         if "committer" not in graph.nodes[i]:
@@ -244,9 +252,9 @@ def fork_analysis(repository, graph):
             # Add edge from the forker to the owner
             if i.owner.login not in graph.nodes():
                 get_users(
-                    element=i.owner.login, user_type="forker", graph=graph)
+                    element=i.owner, user_type="forker", graph=graph)
                 get_users(
-                    element=i.owner.login,
+                    element=i.owner,
                     user_type="forker",
                     graph=local_graph)
             edge_key += 1
@@ -561,13 +569,16 @@ def get_users(element, user_type, graph):
     if element is None:
         return
     if type(element) == str:
-        name, avatar_url = element, "None"
+        name, avatar_url, kind = element, "None", None
     else:
         name, avatar_url = str(element.login), str(element.avatar_url)
+        kind = KINDS.get(getattr(element, "type", None))
 
     if name not in graph:
         graph.add_node(name, email="None", avatar_url=avatar_url)
     graph.nodes[name][user_type] = "Yes"
+    if kind is not None:
+        graph.nodes[name]["kind"] = kind
 
 
 def repo_analysis(repository, path, graph):
@@ -586,6 +597,7 @@ def repo_analysis(repository, path, graph):
     get_users(element=repository.owner, user_type="owner", graph=local_graph)
 
     # Add an edge from the owner to the repo, to mark the creation of the repo
+    graph.add_node(repository.full_name, kind="repository")
     graph.add_edge(
         repository.owner.login,
         repository.full_name,
@@ -631,7 +643,7 @@ def repo_analysis(repository, path, graph):
 
     # Get the log from GitHub, we want the GitHub username
     github_commits = []
-    commits = repository.get_commits()
+    commits = list(repository.get_commits())
     for i in commits:
         # TODO Too many commits, slow down
         if i is not None:
@@ -689,6 +701,10 @@ def repo_analysis(repository, path, graph):
     # Update the main graph from the git + GitHub log
     git.git_repo_analysis(github_files_log, graph)
     git.git_repo_analysis(github_files_log, local_graph)
+    for i in commits:
+        for each_graph in (graph, local_graph):
+            if i.author is not None and i.author.login in each_graph:
+                get_users(i.author, "committer", each_graph)
 
     # Get interactions from comments in commits on GitHub
     github_commits_comments = []
