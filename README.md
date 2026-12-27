@@ -18,6 +18,8 @@ In **GitHub issues**, each person is linked (a) to everyone who wrote before in 
 
 ![An issue by Alice and two comments by Bob and Carol, with links to earlier participants and to mentioned people.](doc/images/model/github-issues.svg)
 
+Two networks of people are possible: `answered` (who answers or mentions whom) and `took_part` (who takes part in the same discussion). **To compare platforms, use `took_part` on both**: see [How interactions are counted](doc/interactions.rst).
+
 ## Platforms
 
 | Platform | Today |

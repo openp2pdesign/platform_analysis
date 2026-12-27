@@ -44,7 +44,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - The network of followers is there, but it needs an old version of the Twitter API.
    * - OpenMetaDesign
      - Works
-     - Reads the list of actions that the platform gives for a project.
+     - Reads the list of actions that the platform gives for a project. The figure shows an older rule.
 
 The code for Git, GitHub and OpenMetaDesign has automatic tests with small invented data. The rules for Git and GitHub come from Menichinelli (2017), see :doc:`research`.
 
@@ -52,8 +52,8 @@ The code for Git, GitHub and OpenMetaDesign has automatic tests with small inven
 Rules for all the platforms
 ---------------------------------------------
 
-One link for each earlier action
-    If Bob changes a file that Alice changed three times before, there are three links from Bob to Alice, not one. In the same way, a comment gives one link for each earlier message in the discussion.
+One link for each earlier action, or for each person
+    The functions for Git and GitHub give one link for each earlier action, as in the 2017 article. If Bob changes a file that Alice changed three times before, there are three links from Bob to Alice, not one. In the same way, a comment gives one link for each earlier message in the discussion. The networks ``answered`` and ``took_part`` below give one link for each person instead: there, Bob has one link to Alice for that change.
 
 Links to oneself
     If Alice changes the same file twice, there is a link from Alice to Alice. ``sna.save_graph`` removes these links when ``self_loops=False``.
@@ -72,6 +72,63 @@ No links
 
 The end of a link
     ``endopen`` is only a year, the one in which you run the analysis. It is a number, not a date.
+
+
+Two networks of people
+---------------------------------------------
+
+A message can say two different things: whom a person answers, and with whom they take part in a discussion. These are two networks, and they are never mixed.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 38 38
+
+   * -
+     - ``answered`` (the default)
+     - ``took_part``
+   * - Question
+     - Who addresses whom?
+     - Who takes part together with whom?
+   * - Direction
+     - Directed, from who acts to who is reached
+     - Undirected
+   * - A message links its author to
+     - the person answered (*replied to*) and the people mentioned (*mentioned*). If they are the same person, only *replied to*
+     - everybody who wrote before in the same discussion (*joined the discussion after*)
+   * - A message that answers and mentions nobody
+     - gives no link
+     - gives the same links as any other message
+   * - A change links its author to
+     - everybody who changed the same item before (*changed the same item after*)
+     - the same people, but the link is undirected
+
+In both networks:
+
+* Each message or change gives one link for each person, also to oneself. With ``each_earlier=True`` it gives one for each earlier message or change, as in the 2017 article.
+* Each link keeps its type, its date and its action.
+* To invite and to remove people are not in these networks. They are in the full network, see `OpenMetaDesign`_.
+
+**To compare platforms, use ``took_part`` on both**, with the same options. Not all the platforms have replies, and people do not use mentions in the same way everywhere. But on all of them you can see who wrote in the same discussion.
+
+.. code-block:: python
+
+   from platform_analysis import actions, github_data
+
+   one = actions.people_network(
+       actions.read_openmeta_actions("actions-example.json"),
+       network="took_part")
+   other = github_data.discussions_network(
+       github_data.load_repository("repository.json"))
+
+The GitHub network has only discussions, and the other one also has changes. To compare the discussions, count only the links of type *joined the discussion after* in both.
+
+**A period.** With ``since="2026-03-01"`` and ``until="2026-03-31"`` there are only the links with a date in that period. Both days count, in UTC. The links are always calculated on the whole history, and then filtered: a message of March can have a link to a person who wrote in February. A person who did nothing in the period is there only if a link reaches them.
+
+**Which rule a network uses** is written in the network, in ``graph.graph``, and in the GraphML file that ``sna.save_graph`` saves: ``network``, ``rule``, ``counting``, and ``since`` and ``until`` if you used them.
+
+**Undirected links and time.** An undirected link does not say who acts, so in ``took_part`` each link has it in ``actor_id``. The time series uses it: its first column is always who acts, and the moments of activity belong to that person. If you change the names of the nodes, change ``actor_id`` too: if not, there is an error.
+
+Today these networks work for OpenMetaDesign. For the discussions of GitHub issues and pull requests there is ``took_part``. The other functions for Git and GitHub follow the rules in their own sections, and their results do not change.
 
 
 Git
@@ -157,6 +214,9 @@ Reading and counting are separate. You read a repository once, into one file, an
    # Only until a date
    before = github_data.repository_network(data, until="2016-12-22")
 
+   # Who took part in the same discussions, to compare with other platforms
+   together = github_data.discussions_network(data, until="2016-12-22")
+
    # Links and moments of activity, by type
    links = sna.graph_to_pandas_time_series(before)
    print(links["type"].value_counts())
@@ -179,7 +239,9 @@ Reading and counting are separate. You read a repository once, into one file, an
 
 **Several repositories.** Each network starts empty. To join several repositories, give the same graph each time: ``repository_network(data, graph=graph)``.
 
-**The kind of each node** is in ``kind``: ``person``, ``bot``, ``organization``, ``repository``, or ``unknown`` for a name that comes only from Git or from a mention.
+**Comparing with other platforms.** ``repository_network`` follows the rules of the 2017 article. ``discussions_network`` gives the network ``took_part``, see `Two networks of people`_. It has the general discussions of issues and pull requests, and who opens one writes its first message. It does not have the comments on commits and on the code of pull requests, nor commits, mentions and forks. Bots and organizations are there only with ``non_humans=True``. The names of its nodes are like ``person:anna``.
+
+**The kind of each node** in ``repository_network`` is in ``kind``: ``person``, ``bot``, ``organization``, ``repository``, or ``unknown`` for a name that comes only from Git or from a mention.
 
 You can still use ``github_analysis.github_analysis``, which reads and counts at the same time. It follows the same rules, but it keeps nothing, so it has to start again if it stops, and it needs more time.
 
@@ -254,9 +316,11 @@ OpenMetaDesign
 .. image:: images/model/openmetadesign.svg
    :alt: An invitation, activities, messages and a flow in OpenMetaDesign, with links between Alice, Bob, Carol and the platform.
 
-**Rule.** (a) Each person who writes is linked to the author of every earlier message in the discussion. (b) Who mentions a person is linked to that person. (c) Who replies to a message is linked to its author. (d) Who invites a person is linked to that person. (e) Who changes an item is linked to who changed it before. (f) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person.
+**The figure shows an older rule**, with only one network of people. A new figure will come later. The letters below are those of the figure.
 
-**Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds two networks from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
+**Rule.** There are two networks of people, see `Two networks of people`_. In ``took_part``, (a) each person who writes is linked to everybody who wrote before in the discussion. In ``answered``, (b) who mentions a person is linked to that person, and (c) who replies to a message is linked to its author. In both, (e) who changes an item is linked to everybody who changed it before. (d) Who invites a person is linked to that person only in the full network. (f) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person.
+
+**Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds the two networks of people and the full network from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
 
 .. code-block:: python
 
@@ -264,8 +328,12 @@ OpenMetaDesign
 
    data = actions.read_openmeta_actions("actions-example.json")
 
-   # Only people
-   people = actions.people_network(data)
+   # Only people: who answers whom, and who takes part with whom
+   answered = actions.people_network(data)
+   together = actions.people_network(data, network="took_part")
+   # Only a period
+   march = actions.people_network(
+       data, since="2026-03-01", until="2026-03-31")
    # People and non-humans
    everyone = actions.people_network(
        data, non_humans=True, product="OpenMetaDesign")
@@ -283,7 +351,7 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
    OpenMetaDesign Actor (activity deleted) - changed the same item after - ben
    OpenMetaDesign Actor (activity deleted) - acted because of - ben
 
-**The network of people** follows the figure. The types of its links are the words in the figure, and also *removed*, when a person is removed from a project. To change an item is to create, edit, move or delete it, and the project itself is an item too. A reply gives two links: *replied to* and *joined the discussion after*. Without ``non_humans=True`` there are only people, and no (f).
+**The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. Without ``non_humans=True`` there are only people, and no (f).
 
 **Two links for one automatic action.** With ``non_humans=True``, what the platform does by itself often gives two links to the same person. For example, Bob deletes an activity, and the platform deletes the flow that was joined to it, which Bob had made. The platform is linked to Bob because it *changed the same item after* him, and because it *acted because of* him. Both are right, and they say different things: the first is about the history of the flow, the second about the cause. They can also go to different people: if Alice had made the flow, the first link would go to Alice and the second to Bob. So count the links of each type separately: all together, they make the platform look more active than it is.
 
@@ -303,10 +371,11 @@ Links have the name of who acts in ``actor``. For a non-human there is also the 
 
 Limits:
 
+* A person who only invites or removes people is not in the networks of people.
 * The date of an edit that was saved several times is the date of the last save.
 * The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` gives a warning.
 * A reply to a message that is not in the file gives no *replied to* link.
-* OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no (c).
+* OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no (c): ``answered`` has only mentions and changes.
 * OpenMetaPlatform does not have bots or things that act yet. The code for them was tested with invented lists.
 * A mention is always read as the mention of a person, because the file only gives an id.
 
