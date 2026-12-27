@@ -71,7 +71,7 @@ def get_commits_log(path):
         # Get the log of the files for the current commit
         git_commit_files_log = subprocess.check_output(
             ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
-             i["@node"]],
+             '--root', i["@node"]],
             cwd=path).decode('utf-8')
 
         # Split the output in a list of files
@@ -135,7 +135,7 @@ def get_files_log(path):
         # Get the log of the files for the current commit
         git_commit_files_log = subprocess.check_output(
             ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
-             i["@node"]],
+             '--root', i["@node"]],
             cwd=path).decode('utf-8')
 
         # Split the output in a list of files
