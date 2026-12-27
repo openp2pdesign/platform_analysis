@@ -62,6 +62,7 @@ def test_setup_py():
 MINIMUM = [
     "PyGithub>=2.11.0", "networkx>=3.7", "pandas>=3.1.2",
     "pydiscourse>=1.7.0", "python-dateutil>=4.0.0", "ratelimit>=2.2.1",
+    "scipy>=1.18.1",
     "twitter>=1.19.6", "xmltodict>=1.1.1"]
 
 
