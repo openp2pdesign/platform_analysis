@@ -12,8 +12,9 @@ What usually changes:
 
 | | v0.2 and v0.31 | Now | Why |
 |---|---|---|---|
-| Commit links | too few | more | one earlier commit was always skipped |
-| Direction and date of commit links | often wrong | from the later person to the earlier one, with the later date | commits were sorted by the text of the date ("Fri" before "Mon") |
+| Commit links | too few | more | the link to the commit just before was always missing, so a file changed only twice gave no link |
+| Message and id of commit links | from the earlier commit | from the later commit, like the date | the two commits were mixed |
+| Names of people (`Label`) | sometimes the name of another person | their own name | wrong label |
 | Mentions | too many or too few | one for each person in each message | they were counted once for each earlier comment, only if followed by punctuation, and never in the first message |
 | Mentions in issues | only from the title | from the title and the text | the text of issues and comments was not read |
 | Pull requests and forks | too few | one link for each | links between the same two people replaced each other |
@@ -21,15 +22,19 @@ What usually changes:
 | People | some extra nodes | fewer false people | an assignee could appear twice, and wrong names were read as people |
 | Time series | dates in local time, or an error | dates in UTC | commits in different time zones could not be compared |
 
-What does not change: the links between people who join the same discussion, and the way in which `time_analysis` counts. It counts moments of activity, not links.
+What does not change:
+
+- The direction and the date of commit links. They were already right in v0.2 and v0.31: from the later person to the earlier one, with the date of the later commit. The only exception is when the dates of the commits do not follow the order of the Git history, for example after a rebase: the old versions followed the history, now the dates count.
+- The links between people who join the same discussion.
+- The way in which `time_analysis` counts. It counts moments of activity, not links.
 
 ### Fixed
 
 Git:
 
-- Commits are sorted by their real date, also in different time zones.
-- Each commit is linked to all the earlier commits to the same file, from the later person to the earlier one.
-- The date of a link comes from the later commit, like its message and id.
+- Each commit is linked to all the earlier commits to the same file, also to the one just before.
+- The message and the id of a link come from the later commit, like its date.
+- Commits are sorted by their date, also in different time zones, and not by their place in the history.
 - Each person is labelled with their own name.
 - The files of the first commit of a repository are read.
 - `get_commits_log` and `utils.convert_log_to_dict` work on Python 3.
