@@ -1,3 +1,5 @@
+import re
+
 from setuptools import setup
 
 # read the contents of your README file
@@ -5,6 +7,18 @@ from pathlib import Path
 this_directory = Path(__file__).parent
 long_description = (this_directory / "README.md").read_text(
     encoding="utf-8")
+
+# PyPI does not have the files of the repository: images and links in the
+# README need complete addresses there
+project = "openp2pdesign/platform_analysis"
+long_description = re.sub(
+    r"(!\[[^\]]*\]\()(?!https?://)",
+    rf"\1https://raw.githubusercontent.com/{project}/master/",
+    long_description)
+long_description = re.sub(
+    r"(\]\()(?!https?://)",
+    rf"\1https://github.com/{project}/blob/master/",
+    long_description)
 
 setup(
     name='platform_analysis',
