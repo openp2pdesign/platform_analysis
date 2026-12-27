@@ -1,6 +1,7 @@
 # -*- encoding: utf-8 -*-
 #
-# Read a GitHub repository into one file
+# Read a GitHub repository into one file, and count its interactions from the
+# file, without internet
 #
 # Author: Massimo Menichinelli
 # Homepage: http://www.openp2pdesign.org
@@ -15,12 +16,15 @@ import subprocess
 import tempfile
 import time
 import warnings
+from types import SimpleNamespace
 
+import networkx as nx
 from dateutil.parser import parse
 from github import (
-    Auth, Github, GithubException, RateLimitExceededException)
+    Auth, Github, GithubException, RateLimitExceededException,
+    UnknownObjectException)
 
-from . import git
+from . import git, github_analysis
 
 FORMAT = "platform-analysis-github"
 VERSION = "0.1"
@@ -434,3 +438,223 @@ class Reader:
     def stargazer(self, i):
         user = self.account(i.user)
         return user and {"user": user, "date": date_text(i.starred_at)}
+
+
+# Counting
+
+def repository_network(data, until=None, graph=None):
+    """
+    The network of a repository, from the data of read_repository or
+    load_repository. It follows the same rules as github_analysis, because it
+    uses the same functions, and it needs no internet.
+
+    With until, count only what happened until a date, for example
+    "2016-12-22": the whole day counts, in UTC. A date with a time is also
+    accepted. See the documentation for what GitHub gives only as it is today.
+
+    Each network starts empty. To join several repositories in one network,
+    give the same graph each time.
+    """
+
+    check_complete(data)
+    graph = nx.MultiDiGraph() if graph is None else graph
+    already_there = set(graph)
+    repository = SavedRepository(data, last_moment(until))
+
+    github_analysis.not_read.clear()
+    # The files are in the data: there is no folder to use for git
+    github_analysis.repo_analysis(repository, None, graph)
+    github_analysis.fork_analysis(repository, graph)
+    github_analysis.pull_requests_analysis(repository, graph)
+    if until is not None:
+        remove_undated(graph, already_there)
+    github_analysis.clean_graph(graph)
+
+    # The commits that were not found are already in the data
+    github_analysis.not_read.pop("commit that has comments", None)
+    missing = data["notRead"] + github_analysis.describe_not_read()
+    if missing:
+        warnings.warn("The network of %s does not have: %s" % (
+            data["requested"], "; ".join(missing)), stacklevel=2)
+    return graph
+
+
+def last_moment(until):
+    """
+    The last moment that counts. A day counts until its end, in UTC.
+    """
+
+    if until is None:
+        return None
+    if isinstance(until, str):
+        try:
+            if len(until) == 10:
+                until = datetime.date.fromisoformat(until)
+            else:
+                until = datetime.datetime.fromisoformat(until)
+        except ValueError:
+            raise ValueError("The date %r cannot be read: write it as "
+                             "2016-12-22" % until) from None
+    if not isinstance(until, datetime.datetime):
+        until = datetime.datetime.combine(until, datetime.time.max)
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=datetime.timezone.utc)
+    return until
+
+
+def remove_undated(graph, already_there):
+    """
+    GitHub does not say since when a person is a contributor, a collaborator
+    or a subscriber. Who is in the network only for this could have come after
+    the date.
+    """
+
+    undated = {"contributor", "collaborator", "subscriber"}
+    for name in set(graph) - already_there:
+        reasons = {key for key, value in graph.nodes[name].items()
+                   if value == "Yes"}
+        if graph.degree(name) == 0 and reasons and reasons <= undated:
+            graph.remove_node(name)
+
+
+class SavedRepository:
+    """
+    The data of a repository, with the names that PyGithub uses. In this way
+    the functions of github_analysis work without internet.
+    """
+
+    def __init__(self, data, last=None):
+        self.data = data
+        self.last = last
+        about = data["repository"]
+        self.full_name = about["fullName"]
+        self.owner = self.account(about["owner"])
+        self.created_at = self.if_counts(about["createdAt"])
+        self.has_issues = about["hasIssues"]
+
+    def if_counts(self, text):
+        """A date, or None if it is after the last moment that counts."""
+        if text is None:
+            return None
+        date = datetime.datetime.fromisoformat(text)
+        return None if self.last is not None and date > self.last else date
+
+    def that_count(self, key, date="createdAt"):
+        return [each for each in self.data[key]
+                if self.if_counts(each[date]) is not None]
+
+    def account(self, name):
+        if name is None:
+            return None
+        found = self.data["accounts"][name]
+        return SimpleNamespace(
+            login=name, type=found["type"], avatar_url=found["avatar"])
+
+    def accounts(self, key):
+        return [self.account(name) for name in self.data[key]]
+
+    # Lists of people
+
+    def get_stargazers(self):
+        return [self.account(each["user"])
+                for each in self.that_count("stargazers", "date")]
+
+    # For GitHub, the watchers are the stargazers
+    get_watchers = get_stargazers
+
+    def get_contributors(self):
+        return self.accounts("contributors")
+
+    def get_collaborators(self):
+        return self.accounts("collaborators")
+
+    def get_subscribers(self):
+        return self.accounts("subscribers")
+
+    # Commits
+
+    def commit(self, each):
+        return SimpleNamespace(
+            sha=each["sha"], author=self.account(each["user"]),
+            commit=SimpleNamespace(
+                message=each["message"], author=SimpleNamespace(
+                    date=datetime.datetime.fromisoformat(each["date"]))))
+
+    def get_commits(self):
+        return [self.commit(i) for i in self.that_count("commits", "date")]
+
+    def get_commit(self, sha):
+        # Someone wrote about it: it was already there, whatever its date
+        for each in self.data["commits"] + self.data["otherCommits"]:
+            if each["sha"] == sha:
+                return self.commit(each)
+        raise UnknownObjectException(404, {"message": "Not Found"}, {})
+
+    def get_files_log(self):
+        """The history of each file, like git.get_files_log."""
+        commits = self.data["history"]["commits"]
+        files = {}
+        for name, shas in self.data["history"]["files"].items():
+            files[name] = [
+                {"@node": sha, "date": commits[sha]["date"],
+                 "msg": commits[sha]["message"],
+                 "author": {"#text": commits[sha]["name"], "@email": "None"}}
+                for sha in shas
+                if self.if_counts(commits[sha]["date"]) is not None]
+        return files
+
+    # Discussions, pull requests and forks
+
+    def messages(self, key):
+        """The comments of each issue or pull request, oldest first."""
+        found = {}
+        for i in sorted(self.that_count(key),
+                        key=lambda i: (i["createdAt"], i["id"])):
+            found.setdefault(i["number"], []).append(SimpleNamespace(
+                id=i["id"], user=self.account(i["user"]), body=i["body"],
+                created_at=self.if_counts(i["createdAt"])))
+        return found
+
+    def get_comments(self):
+        return [SimpleNamespace(
+            id=i["id"], commit_id=i["commit"], body=i["body"],
+            user=self.account(i["user"]),
+            created_at=self.if_counts(i["createdAt"]))
+            for i in self.that_count("commitComments")]
+
+    def get_issues(self, state):
+        comments = self.messages("issueComments")
+        return [SimpleNamespace(
+            id=i["id"], user=self.account(i["user"]), title=i["title"],
+            body=i["body"], created_at=self.if_counts(i["createdAt"]),
+            assignees=[self.account(name) for name in i["assignees"] if name],
+            get_comments=lambda number=i["number"]: comments.get(number, []))
+            for i in self.that_count("issues")]
+
+    def get_pulls(self, state):
+        # The functions ask first for the closed ones, then for the open ones,
+        # and do the same with both
+        if state != "closed":
+            return []
+        comments = self.messages("pullComments")
+        return [self.pull(i, comments.get(i["number"], []))
+                for i in self.that_count("pulls")]
+
+    def pull(self, i, comments):
+        # What was merged after the last moment was still open then
+        merged_at = self.if_counts(i["mergedAt"])
+        assignees = [self.account(name) for name in i["assignees"] if name]
+        return SimpleNamespace(
+            id=i["id"], user=self.account(i["user"]), title=i["title"],
+            created_at=self.if_counts(i["createdAt"]), merged_at=merged_at,
+            is_merged=lambda: merged_at is not None,
+            merged_by=self.account(i["mergedBy"]),
+            merge_commit_sha=i["mergeCommit"],
+            assignee=assignees[0] if assignees else None,
+            get_comments=lambda: comments)
+
+    def get_forks(self):
+        return [SimpleNamespace(
+            owner=self.account(i["owner"]), full_name=i["name"],
+            created_at=self.if_counts(i["createdAt"]))
+            for i in self.that_count("forks")]

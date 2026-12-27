@@ -702,14 +702,15 @@ def repo_analysis(repository, path, graph):
 
     # Add an edge from the owner to the repo, to mark the creation of the repo
     graph.add_node(repository.full_name, kind="repository")
-    edge_key += 1
-    graph.add_edge(
-        repository.owner.login,
-        repository.full_name,
-        key=edge_key,
-        type="repository creation",
-        start=repository.created_at,
-        endopen=datetime.datetime.now().year)
+    if repository.created_at is not None:
+        edge_key += 1
+        graph.add_edge(
+            repository.owner.login,
+            repository.full_name,
+            key=edge_key,
+            type="repository creation",
+            start=repository.created_at,
+            endopen=datetime.datetime.now().year)
 
     # Add the repo watchers to the graph
     for i in list_people(repository, "stargazers"):
@@ -753,9 +754,13 @@ def repo_analysis(repository, path, graph):
     # And sometimes the same person uses different names on GitHub and git.
     # So we merge the GitHub log with the git log.
 
-    # Get the files log from cloning the repo
-    git_commits = git.git_remote_repo_log(
-        repository.clone_url, path, log_type="files")
+    if hasattr(repository, "get_files_log"):
+        # A repository saved by github_data already has it
+        git_commits = repository.get_files_log()
+    else:
+        # Get the files log from cloning the repo
+        git_commits = git.git_remote_repo_log(
+            repository.clone_url, path, log_type="files")
 
     # Add GitHub user details from the GitHub log to the git log of files
     # By checking the commit sha
