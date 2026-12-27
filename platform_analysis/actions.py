@@ -298,6 +298,9 @@ def people_network(data, non_humans=False, product=None, network="answered",
     UTC. A date with a time is also accepted. The links are the same as in the
     whole network: they can go to people who acted before the period.
 
+    The network says how it was made in graph.graph, and also in the GraphML
+    file: network, rule, counting, and since and until if there are.
+
     Only people are in the network, unless non_humans is True: then there are
     also bots, things that act, the platform and outside services, and the
     links "acted because of". The product is the name of the app, for the name
@@ -312,6 +315,14 @@ def people_network(data, non_humans=False, product=None, network="answered",
 
     first, last = period(since, until)
     graph = nx.MultiDiGraph() if network == "answered" else nx.MultiGraph()
+    graph.graph.update(
+        network=network, rule=NETWORKS[network],
+        counting="each earlier message or change" if each_earlier
+        else "once per person")
+    if since:
+        graph.graph["since"] = first.isoformat()
+    if until:
+        graph.graph["until"] = last.isoformat()
     names = Names(data, product)
     # Who already changed each item, and who already wrote in each discussion
     earlier = {}
