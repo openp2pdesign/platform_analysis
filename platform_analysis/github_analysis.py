@@ -9,7 +9,7 @@
 
 import re
 
-from github import Github
+from github import Auth, Github
 
 import networkx as nx
 from . import git
@@ -126,7 +126,7 @@ def github_login(username, token):
 
     # Log in to GitHub
     global github_login
-    github_login = Github(token)
+    github_login = Github(auth=Auth.Token(token))
 
     results = {}
 
@@ -216,7 +216,7 @@ def github_analysis(repository, username, userlogin, token, path):
 
     # Log in to GitHub
     global github_login
-    github_login = Github(userlogin, token)
+    github_login = Github(auth=Auth.Login(userlogin, token))
     repository_object = github_login.get_user(username).get_repo(repository)
 
     # Graph creation
@@ -445,13 +445,15 @@ def issue_analysis(issue, graph):
         get_users(element=issue.user, user_type="issue creator", graph=graph)
 
     # Issue assignee
-    if issue.assignee is not None:
+    if issue.assignees:
+        # As before, only the first one counts if there are many
+        assignee = issue.assignees[0]
         edge_key += 1
         get_users(
-            element=issue.assignee, user_type="issue assignee", graph=graph)
+            element=assignee, user_type="issue assignee", graph=graph)
         graph.add_edge(
             issue.user.login,
-            issue.assignee.login,
+            assignee.login,
             key=edge_key,
             node=issue.id,
             msg=issue.title,
@@ -460,7 +462,7 @@ def issue_analysis(issue, graph):
             endopen=datetime.datetime.now().year)
         local_graph.add_edge(
             issue.user.login,
-            issue.assignee.login,
+            assignee.login,
             key=edge_key,
             node=issue.id,
             msg=issue.title,
