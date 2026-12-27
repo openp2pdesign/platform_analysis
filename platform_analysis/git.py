@@ -11,9 +11,6 @@ import re
 import subprocess
 import os
 import shutil
-import json
-from splitstream import splitfile
-from io import BytesIO
 from collections import OrderedDict
 from dateutil.parser import parse
 
@@ -23,20 +20,47 @@ import networkx as nx
 import datetime
 
 
-def convert_log_to_dict(input_text):
+def read_git_log(path, *options):
     """
-    Convert the git log output to json.
+    Read the log of a git repository into a list of commits, newest first.
+
+    The parts of the log are separated by the null character, which git never
+    allows in names, messages and files: any other character is safe. With the
+    option --name-status, the "paths" of each commit are the files it changed.
     """
 
-    items = []
-    f = BytesIO(input_text)
-    for jsonstr in splitfile(f, format="json"):
-        try:
-            items.append(json.loads(jsonstr))
-        except Exception as e:
-            return e
+    fields = ["%H", "%aD", "%f", "%aN", "%aE", "%cN", "%cE"]
+    output = subprocess.check_output(
+        ['git', '--literal-pathspecs', '-c', 'log.showRoot=true', 'log', '-z',
+         '--no-show-signature', '--no-color', '--encoding=UTF-8',
+         '--format=format:commit%x00' + '%x00'.join(fields) + '%x00',
+         *options],
+        cwd=path)
 
-    return items
+    commits = []
+    parts = iter(output.split(b"\0"))
+    for part in parts:
+        part = part.strip(b"\n")
+        if part == b"commit":
+            # A new commit: its fields come next, always in the same number
+            node, date, msg, author, author_email, committer, \
+                committer_email = [
+                    next(parts).decode("utf-8", "replace") for f in fields]
+            commits.append({
+                "@node": node,
+                "date": date,
+                "msg": msg,
+                "author": {"#text": author, "@email": author_email},
+                "committer": {"#text": committer, "@email": committer_email},
+                "paths": []})
+        elif part != b"":
+            # A file: what happened, then its name (or old and new name)
+            action = part.decode("ascii")
+            names = [next(parts).decode("utf-8", "backslashreplace")
+                     for n in range(2 if action[0] in "RC" else 1)]
+            commits[-1]["paths"].append((action, *names))
+
+    return commits
 
 
 def get_commits_log(path):
@@ -44,26 +68,8 @@ def get_commits_log(path):
     Get the history of the commits of a git repository into a dict.
     """
 
-    # The pretty format for all the information from the log
-    log_pretty_format = '''{%n
-    "@node": "%H",%n
-    "date": "%aD",%n
-    "msg": "%f",%n
-    "author": {%n
-    "#text": "%aN",%n
-    "@email": "%aE"%n
-    },%n
-    "committer": {%n
-    "#text": "%cN",%n
-    "@email": "%cE"%n
-    }%n},'''
-
-    # Get the verbose log in json
-    git_log = subprocess.check_output(
-        ['git', 'log', '--pretty=format:' + log_pretty_format], cwd=path)
-
-    # Convert to a dict
-    all_commits = convert_log_to_dict(git_log)
+    # Get the log
+    all_commits = read_git_log(path)
 
     # Do a diff-tree for each commit
     for i in all_commits:
@@ -105,26 +111,8 @@ def get_files_log(path):
     Get the history of each edited file in a git repository into a dict.
     """
 
-    # The pretty format for the file log
-    log_pretty_format = '''{%n
-    "@node": "%H",%n
-    "date": "%aD",%n
-    "msg": "%f",%n
-    "author": {%n
-    "#text": "%aN",%n
-    "@email": "%aE"%n
-    },%n
-    "committer": {%n
-    "#text": "%cN",%n
-    "@email": "%cE"%n
-    }%n},'''
-
-    # Get the verbose log in json
-    git_log = subprocess.check_output(
-        ['git', 'log', '--pretty=format:' + log_pretty_format], cwd=path)
-
-    # Convert to a dict
-    all_commits = convert_log_to_dict(git_log)
+    # Get the log
+    all_commits = read_git_log(path)
 
     # Create a list of edited files
     edited_files = []
@@ -151,16 +139,12 @@ def get_files_log(path):
             if each_file_info[1] not in edited_files:
                 edited_files.append(each_file_info[1])
 
-    # Get the verbose log for each file in the history in json
+    # Get the log of each file in the history
     git_all_files_log = {}
 
     for k, each_file in enumerate(edited_files):
-        current_file_log = subprocess.check_output(
-            ['git', 'log', '--pretty=format:' + log_pretty_format, '--follow',
-             '--', each_file],
-            cwd=path)
-        git_all_files_log[str(each_file)] = convert_log_to_dict(
-            current_file_log)
+        git_all_files_log[str(each_file)] = read_git_log(
+            path, '--follow', '--', each_file)
 
     # Format the log like hg and svn
     all_files = {"log": {"logentry": git_all_files_log}}
