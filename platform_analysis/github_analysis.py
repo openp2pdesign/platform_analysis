@@ -371,7 +371,8 @@ def issue_analysis(issue, graph):
     first_issue_comment = {
         '@node': issue.id,
         'date': issue.created_at,
-        'msg': issue.title,  # Use f.body for the comment content
+        # Who opens the issue writes both its title and its body
+        'msg': issue.title + "\n\n" + (issue.body or ""),
         'author': {'#text': issue.user.login,
                    '@email': issue.user.email,
                    'avatar_url': issue.user.avatar_url}}
@@ -380,7 +381,7 @@ def issue_analysis(issue, graph):
     for j, f in enumerate(icomments):
         comment = {'@node': f.id,
                    'date': f.created_at,
-                   'msg': issue.title,  # Use f.body for the comment content
+                   'msg': f.body or "",
                    'author': {'#text': f.user.login,
                               '@email': f.user.email,
                               'avatar_url': f.user.avatar_url}}
