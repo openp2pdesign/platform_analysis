@@ -115,6 +115,11 @@ def time_analysis(data, focus, interaction, structure):
     Analyse a pandas time series DataFrame.
     Returns a time-series DataFrame. If structure == "combined".
     Returns a Series with all the interactions merged.
+
+    It counts moments of activity, not links: one for each person, moment and
+    type of interaction, as in the charts of Menichinelli (2017). For example,
+    a commit that links a person to three previous ones is one moment. To
+    count links, use the rows of the DataFrame given as data.
     """
 
     # Define the DataFrame index as time-based
