@@ -44,14 +44,6 @@ platform\_analysis\.svn module
     :undoc-members:
     :show-inheritance:
 
-platform\_analysis\.utils module
---------------------------------
-
-.. automodule:: platform_analysis.utils
-    :members:
-    :undoc-members:
-    :show-inheritance:
-
 
 Module contents
 ---------------

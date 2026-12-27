@@ -7,4 +7,3 @@ platform_analysis/github_analysis.py
 platform_analysis/hg.py
 platform_analysis/sna.py
 platform_analysis/svn.py
-platform_analysis/utils.py

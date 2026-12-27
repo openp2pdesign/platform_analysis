@@ -4,6 +4,5 @@ pydiscourse>=1.2.0
 PyGithub>=1.55
 python-dateutil>=2.8.2
 ratelimit>=2.2.1
-splitstream>=1.2.4
 twitter>=1.19.6
 xmltodict>=0.13.0

@@ -6,7 +6,7 @@ import subprocess
 import networkx as nx
 import pytest
 
-from platform_analysis import git, utils
+from platform_analysis import git
 
 
 @pytest.fixture
@@ -47,8 +47,3 @@ def test_local_repository_gives_figure_1(small_repository):
     graph = git.git_local_repo_analysis(small_repository, nx.MultiDiGraph())
     assert sorted((u, v) for u, v in graph.edges()) == [
         ("Bob", "Alice"), ("Carol", "Alice"), ("Carol", "Bob")]
-
-
-def test_utils_convert_log_to_dict():
-    assert utils.convert_log_to_dict(b'{"a": 1},{"b": 2}') == [
-        {"a": 1}, {"b": 2}]

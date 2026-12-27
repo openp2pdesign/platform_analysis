@@ -15,7 +15,6 @@ setup(
         "PyGithub",
         "networkx",
         "python-dateutil",
-        "splitstream",
         "xmltodict",
         "pandas",
         "pydiscourse",
