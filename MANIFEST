@@ -7,5 +7,6 @@ platform_analysis/git.py
 platform_analysis/github_analysis.py
 platform_analysis/github_data.py
 platform_analysis/hg.py
+platform_analysis/measures.py
 platform_analysis/sna.py
 platform_analysis/svn.py
