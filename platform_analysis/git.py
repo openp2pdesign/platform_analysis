@@ -87,25 +87,50 @@ def get_commits_log(path):
 def get_files_log(path):
     """
     Get the history of each edited file in a git repository into a dict.
+
+    A renamed file is one file, with its last name. A copy is a new file, and
+    so is a file that takes the name that a renamed file had before.
     """
 
-    # Get the log
-    all_commits = read_git_log(path, '--name-status', '--no-renames')
+    # Older commits come last, also when branches have been merged
+    all_commits = read_git_log(path, '--topo-order', '--name-status', '-M')
 
-    # Create a list of edited files
-    edited_files = []
+    # The commits of each file, and its last name
+    files = []
+    # Which file has, or had, each name. Old names are kept, because the file
+    # can still be changed with its old name in another branch
+    known = {}
+    old_names = set()
 
-    for i in all_commits:
-        for action, name in i["paths"]:
-            if name not in edited_files:
-                edited_files.append(name)
+    # From the oldest commit to the newest, to follow the names
+    for commit in reversed(all_commits):
+        paths = commit.pop("paths")
+        renamed = {names[1]: known[names[0]] for action, *names in paths
+                   if action[0] == "R" and names[0] in known}
+        for action, *names in paths:
+            name = names[-1]
+            if name in renamed:
+                known[name] = renamed[name]
+                known[name]["name"] = name
+                old_names.add(names[0])
+                old_names.discard(name)
+            elif name not in known or (
+                    action[0] in "AC" and name in old_names):
+                known[name] = {"name": name, "commits": []}
+                files.append(known[name])
+                old_names.discard(name)
+            known[name]["commits"].append(commit)
 
-    # Get the log of each file in the history
     git_all_files_log = {}
-
-    for k, each_file in enumerate(edited_files):
-        git_all_files_log[str(each_file)] = read_git_log(
-            path, '--follow', '--', each_file)
+    for each_file in files:
+        # Two files can have had the same last name, one after the other
+        name = each_file["name"]
+        number = 2
+        while name in git_all_files_log:
+            name = each_file["name"] + " (" + str(number) + ")"
+            number += 1
+        # Newest first, like git log
+        git_all_files_log[name] = each_file["commits"][::-1]
 
     # Format the log like hg and svn
     all_files = {"log": {"logentry": git_all_files_log}}

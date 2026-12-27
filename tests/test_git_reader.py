@@ -188,3 +188,16 @@ def test_personal_settings_of_git_do_not_change_the_result(repository):
     assert repository.links() == [("Bob", "Alice")]
     commits = git.get_commits_log(repository.path)["log"]["logentry"]
     assert [len(c["paths"]) for c in commits] == [1, 1]
+
+
+def test_a_file_split_in_two_is_followed_once(repository):
+    repository.write("Alice", "a", "one")
+    with open(os.path.join(repository.path, "a")) as f:
+        text = f.read()
+    repository.git("rm", "a")
+    for name in "bc":
+        with open(os.path.join(repository.path, name), "w") as f:
+            f.write(text)
+    repository.commit("Bob")
+    # One of the two is the renamed file, the other one is a copy
+    assert repository.links() == [("Bob", "Alice")]
