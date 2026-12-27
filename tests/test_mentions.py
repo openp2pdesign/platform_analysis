@@ -76,3 +76,8 @@ def test_email_address_is_not_a_mention():
         message("Alice", "Hello", 1),
         message("Bob", "Write to alice@example.org.", 2)])
     assert links(graph, MENTION) == []
+
+
+def test_at_sign_without_a_name_is_not_a_mention():
+    graph = analyse([message("Alice", "Meet @ noon, or @. or @@", 1)])
+    assert links(graph, MENTION) == []
