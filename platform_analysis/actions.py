@@ -26,6 +26,16 @@ CHANGES = ["created", "edited", "moved", "deleted"]
 # Outside services: their name, and what an edit means for them. The place of
 # an activity is looked for only when its address changes
 SERVICES = {"google-geocoding": ("Google", "address changed")}
+# The two networks of people, and the rule of each one
+NETWORKS = {
+    "answered": (
+        "Directed. A message links its author to the person answered and to "
+        "the people mentioned. A change links its author to those who "
+        "changed the same item before."),
+    "took_part": (
+        "Undirected. A message links its author to those who wrote before in "
+        "the same discussion. A change links its author to those who changed "
+        "the same item before.")}
 
 
 def read_openmeta_actions(filename):
@@ -216,6 +226,9 @@ def add_link(graph, first, second, link_type, action, names):
     attributes = {}
     if first == action["actor"]:
         attributes["actor"] = names.in_action(action)
+    if not graph.is_directed():
+        # Here the order of the two does not say who acts
+        attributes["actor_id"] = node_id(first)
     # The key is different for each link of the graph, as GraphML needs
     graph.add_edge(
         node_id(first), node_id(second), key=graph.number_of_edges() + 1,
@@ -223,75 +236,100 @@ def add_link(graph, first, second, link_type, action, names):
         endopen=datetime.datetime.now().year, **attributes)
 
 
-def people_network(data, non_humans=False, product=None):
+def people_network(data, non_humans=False, product=None, network="answered"):
     """
     The network of who interacts with whom, from a list of actions (see
-    read_openmeta_actions). Links go from who acts to who is reached, one for
-    each earlier action. Their types are:
+    read_openmeta_actions). There are two networks:
 
-    - changed the same item after
-    - joined the discussion after
-    - replied to (it counts also as joined)
-    - mentioned
-    - invited, removed
-    - acted because of (only with non_humans=True)
+    - "answered", directed: a message links its author to the person answered
+      ("replied to") and to the people mentioned ("mentioned"). If they are
+      the same person, there is only "replied to". A message that answers and
+      mentions nobody gives no link.
+    - "took_part", undirected: a message links its author to everybody who
+      wrote before in the same discussion ("joined the discussion after").
+      The attribute actor_id of a link says who of the two acts.
+
+    To compare platforms, use "took_part" on both. In both networks a change
+    links its author to everybody who changed the same item before ("changed
+    the same item after"). Each message or change gives one link for each
+    person, also to oneself. To invite and to remove people are only in
+    full_network.
 
     Only people are in the network, unless non_humans is True: then there are
-    also bots, things that act, the platform and outside services. The product
-    is the name of the app, for the name of its platform: "OpenMetaDesign"
-    gives "OpenMetaDesign Actor". Without it, the name is the product in the
-    file, if there is one, or the platform. Bots and things have their own id as name.
+    also bots, things that act, the platform and outside services, and the
+    links "acted because of". The product is the name of the app, for the name
+    of its platform: "OpenMetaDesign" gives "OpenMetaDesign Actor". Without
+    it, the name is the product in the file, if there is one, or the platform.
+    Bots and things have their own id as name.
     """
 
-    graph = nx.MultiDiGraph()
+    if network not in NETWORKS:
+        raise ValueError("The network %r is not one of %s" % (
+            network, ", ".join(NETWORKS)))
+
+    graph = nx.MultiDiGraph() if network == "answered" else nx.MultiGraph()
     names = Names(data, product)
-    # The earlier actions on each item, and in each discussion
+    # Who already changed each item, and who already wrote in each discussion
     earlier = {}
 
     # The actions are already in order, with each cause before its effects
     for action in data["actions"]:
         actor, verb, thing = action["actor"], action["verb"], action["object"]
+        if verb not in CHANGES and verb != "commented":
+            continue
         if actor["kind"] != "person" and not non_humans:
             continue
         if actor["id"] is not None:
             add_node(graph, actor, names)
 
-        if verb in CHANGES or verb == "commented":
+        if verb == "commented" and network == "answered":
+            add_answers(graph, action, names, non_humans)
+        else:
             link_type = "joined the discussion after"
             if verb in CHANGES:
                 link_type = "changed the same item after"
-            history = earlier.setdefault((thing["kind"], thing["id"]), [])
-            for previous in history:
+            history = earlier.setdefault(
+                (link_type, thing["kind"], thing["id"]), {})
+            for previous in history.values():
                 add_link(graph, actor, previous, link_type, action, names)
-            history.append(actor)
-        elif thing["kind"] == "person" or (
-                non_humans and thing["kind"] in ACTORS):
-            # invited, removed
-            add_link(graph, actor, thing, verb, action, names)
+            # Each person counts once
+            history[actor["kind"], actor["id"]] = actor
 
-        add_links_to_people(graph, action, names, non_humans)
+        if non_humans:
+            add_cause(graph, action, names)
 
     return graph
 
 
-def add_links_to_people(graph, action, names, non_humans):
+def add_answers(graph, action, names, non_humans):
     """
-    Add the links that are the same in all the networks: replied to,
-    mentioned, and acted because of.
+    Add the links of a message to the person answered and to the people
+    mentioned: one for each person.
     """
 
-    actor = action["actor"]
+    answered = None
     message = names.actions.get(action.get("replyTo"))
     if message is not None and (
             non_humans or message["actor"]["kind"] == "person"):
-        add_link(graph, actor, message["actor"], "replied to", action, names)
-    for person in action["mentions"]:
-        add_link(graph, actor, {"kind": "person", "id": person}, "mentioned",
-                 action, names)
+        answered = message["actor"]
+        add_link(graph, action["actor"], answered, "replied to", action, names)
+    for name in dict.fromkeys(action["mentions"]):
+        person = {"kind": "person", "id": name}
+        if answered is None or (
+                answered["kind"], answered["id"]) != ("person", name):
+            add_link(graph, action["actor"], person, "mentioned", action,
+                     names)
+
+
+def add_cause(graph, action, names):
+    """
+    Add the link from who acts to who made it act.
+    """
+
     cause = names.actions.get(action.get("causedBy"))
-    if cause is not None and non_humans:
-        add_link(graph, actor, cause["actor"], "acted because of", action,
-                 names)
+    if cause is not None:
+        add_link(graph, action["actor"], cause["actor"], "acted because of",
+                 action, names)
 
 
 def full_network(data, product=None):
@@ -318,7 +356,14 @@ def full_network(data, product=None):
                 add_node(graph, thing, names)
         add_link(graph, action["actor"], action["object"], action["verb"],
                  action, names)
-        add_links_to_people(graph, action, names, non_humans=True)
+        message = names.actions.get(action.get("replyTo"))
+        if message is not None:
+            add_link(graph, action["actor"], message["actor"], "replied to",
+                     action, names)
+        for person in action["mentions"]:
+            add_link(graph, action["actor"], {"kind": "person", "id": person},
+                     "mentioned", action, names)
+        add_cause(graph, action, names)
 
         discussion, item = action["object"], action.get("about")
         if item is not None and node_id(discussion) not in linked:
