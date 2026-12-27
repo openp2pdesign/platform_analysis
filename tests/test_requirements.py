@@ -61,7 +61,9 @@ def test_setup_py():
 def test_minimum_versions():
     config = configparser.ConfigParser()
     config.read(os.path.join(ROOT, "setup.cfg"))
-    assert "pandas>=2.2.2" in read("requirements.txt").splitlines()
-    assert "pandas>=2.2.2" in config["options"]["install_requires"]
+    # The first versions that work with numpy 2
+    for minimum in ("pandas>=2.2.2", "networkx>=3.2"):
+        assert minimum in read("requirements.txt").splitlines()
+        assert minimum in config["options"]["install_requires"].split()
     assert config["options"]["python_requires"] == ">=3.9"
     assert "python_requires='>=3.9'" in read("setup.py")

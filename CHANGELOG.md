@@ -52,7 +52,7 @@ Time:
 
 - Mentions are read from the text of issues and of their comments, not only from the title. The `msg` of these links is now the text of the comment, not the title of the issue.
 - The dates of the time series and of the saved GraphML file are in UTC. GraphML files saved with older versions have local times, but are read as UTC: save them again from the original data.
-- Python 3.9 or later and pandas 2.2.2 or later are needed.
+- Python 3.9, pandas 2.2.2 and networkx 3.2, or later versions, are needed.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
 
 ### Added
