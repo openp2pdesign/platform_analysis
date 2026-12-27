@@ -56,6 +56,7 @@ Time:
 
 - `graph_to_pandas_time_series` accepts commits in different time zones.
 - `endopen` is a year (a number). Before, it became a date in 1970.
+- A network without links gives an empty time series and an empty analysis. Before, it was an error, for all the platforms.
 
 ### Changed
 
@@ -72,7 +73,7 @@ Time:
 
 ### Added
 
-- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives a network of people, with non-humans as an option, and a full network of people, non-humans and things. Git and GitHub do not use it yet: their results do not change.
+- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives a network of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
 - The configuration of Read the Docs, `.readthedocs.yaml`.
