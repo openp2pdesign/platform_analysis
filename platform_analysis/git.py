@@ -225,33 +225,23 @@ def git_repo_analysis(git_files_log, graph):
             else:
                 graph.nodes[sorted_file_history[j]["author"]]["committer"] = "Yes"
 
-            # Look for the interactions
-            following_committers = {}
-            for m in range(j):
-                following_committers[m] = (sorted_file_history[m])
-            #following_committers[j] = sorted_file_history[j]["author"]
-            reversed_following_committers = OrderedDict(
-                sorted(
-                    following_committers.items(), reverse=True))
-
-            for t in following_committers:
-                if t < len(reversed_following_committers) - 1:
-                    first_actor = reversed_following_committers[t]["author"]
-                    second_actor = sorted_file_history[j]["author"]
-                    # Add the nodes of the edge
-                    graph.add_node(first_actor, Label=first_actor)
-                    graph.add_node(first_actor, Label=second_actor)
-                    # Add the edge
-                    github_analysis.edge_key += 1
-                    graph.add_edge(
-                        first_actor,
-                        second_actor,
-                        key=github_analysis.edge_key,
-                        node=sorted_file_history[j]["@node"], type="commit",
-                        msg=re.sub(r'-', " ", sorted_file_history[j]["msg"]),
-                        start=parse(reversed_following_committers[t]["date"]),
-                        endopen=datetime.datetime.now().year)
-                    # start=parse(sorted_file_history[j]["date"]),
+            # Look for the interactions with all the previous commits
+            for t in range(j):
+                first_actor = sorted_file_history[t]["author"]
+                second_actor = sorted_file_history[j]["author"]
+                # Add the nodes of the edge
+                graph.add_node(first_actor, Label=first_actor)
+                graph.add_node(first_actor, Label=second_actor)
+                # Add the edge
+                github_analysis.edge_key += 1
+                graph.add_edge(
+                    first_actor,
+                    second_actor,
+                    key=github_analysis.edge_key,
+                    node=sorted_file_history[j]["@node"], type="commit",
+                    msg=re.sub(r'-', " ", sorted_file_history[j]["msg"]),
+                    start=parse(sorted_file_history[t]["date"]),
+                    endopen=datetime.datetime.now().year)
 
     return graph
 
