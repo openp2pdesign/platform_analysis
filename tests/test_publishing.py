@@ -5,6 +5,7 @@ import re
 import runpy
 import sys
 import types
+from glob import glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GITHUB = "https://github.com/openp2pdesign/platform_analysis/blob/master/"
@@ -16,14 +17,19 @@ def read(name):
         return f.read()
 
 
-def description(monkeypatch):
-    """The description that setup.py gives to PyPI."""
+def options_of_setup(monkeypatch):
+    """The options that setup.py gives to setuptools."""
     options = {}
     fake = types.ModuleType("setuptools")
     fake.setup = lambda **kwargs: options.update(kwargs)
     monkeypatch.setitem(sys.modules, "setuptools", fake)
     runpy.run_path(os.path.join(ROOT, "setup.py"))
-    return options["long_description"]
+    return options
+
+
+def description(monkeypatch):
+    """The description that setup.py gives to PyPI."""
+    return options_of_setup(monkeypatch)["long_description"]
 
 
 def test_all_addresses_on_pypi_are_complete(monkeypatch):
@@ -63,3 +69,19 @@ def test_read_the_docs_installs_what_the_documentation_needs():
     assert re.search(r"^    - pandoc$", config, re.M)
     # conf.py takes the version from the installed package
     assert re.search(r"^    - method: pip\n      path: \.$", config, re.M)
+
+
+def test_the_license_is_the_same_everywhere(monkeypatch):
+    options = options_of_setup(monkeypatch)
+    assert options["license_expression"] == "LGPL-3.0-only"
+    # The old labels cannot be used together with license_expression
+    assert "license" not in options
+    assert [c for c in options["classifiers"] if "License" in c] == []
+    section = read("README.md").split("## License")[1].split("##")[0]
+    assert "LGPL-3.0-only" in section
+
+
+def test_no_empty_raw_blocks_in_the_documentation():
+    for path in glob(os.path.join(ROOT, "doc", "*.rst")):
+        for block in re.findall(r"^\.\. raw:: html\n+(.*)", read(path), re.M):
+            assert block.startswith(" "), path
