@@ -63,6 +63,7 @@ Time:
 - The dates of the time series and of the saved GraphML file are in UTC. GraphML files saved with older versions have local times, but are read as UTC: save them again from the original data.
 - Python 3.12 or later is needed, with recent versions of all the packages (see `requirements.txt`).
 - `git.get_files_log` gives each renamed file only once, with its last name.
+- The license is stated as `LGPL-3.0-only`. The text of the license is the same.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
 
 ### Removed

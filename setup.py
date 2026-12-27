@@ -38,6 +38,7 @@ setup(
     description='A Python library for Social Network Analysis of (open) collaboration on platforms like Git and GitHub',
     long_description=long_description,
     long_description_content_type='text/markdown',
+    license_expression='LGPL-3.0-only',
     author='Massimo Menichinelli',
     author_email='info@openp2pdesign.org',
     url='https://github.com/openp2pdesign/platform_analysis',
@@ -50,6 +51,5 @@ setup(
                  "Operating System :: OS Independent",
                  "Intended Audience :: Science/Research",
                  "Programming Language :: Python",
-                 "Programming Language :: Python :: 3",
-                 "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)", ],
+                 "Programming Language :: Python :: 3", ],
 )

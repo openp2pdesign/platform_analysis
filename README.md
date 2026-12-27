@@ -77,7 +77,7 @@ BibTeX files: [article](doc/dfn.bib), [software](doc/p_a.bib). Results made with
 
 ## License
 
-[LGPL](https://www.gnu.org/licenses/lgpl-3.0.en.html)
+[LGPL-3.0-only](https://www.gnu.org/licenses/lgpl-3.0.en.html): version 3 of the GNU Lesser General Public License, and no other version.
 
 ## Credits
 
