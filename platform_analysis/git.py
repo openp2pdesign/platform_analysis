@@ -204,11 +204,14 @@ def git_repo_analysis(git_files_log, graph):
                 "msg": re.sub(r'-', " ", each_commit["msg"])
             }
 
-        # Sort the dict in order to be sure about the chronological order
-        # of the file history
+        # Sort the commits from the oldest to the newest, comparing real dates
+        # and not their text. git log lists the newest commit first: reverse
+        # it, so that commits with the same date also stay in order
         sorted_file_history = OrderedDict(
-            sorted(
-                file_history.items(), key=lambda x: x[1]['date']))
+            enumerate(
+                sorted(
+                    reversed(list(file_history.values())),
+                    key=lambda x: parse(x["date"]))))
 
         # Add an edge from a committer to the previous ones
         # since there are interactions on the same file
