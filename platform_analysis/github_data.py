@@ -24,7 +24,7 @@ from github import (
     Auth, Github, GithubException, RateLimitExceededException,
     UnknownObjectException)
 
-from . import git, github_analysis
+from . import actions, git, github_analysis
 
 FORMAT = "platform-analysis-github"
 VERSION = "0.1"
@@ -486,20 +486,7 @@ def last_moment(until):
 
     if until is None:
         return None
-    if isinstance(until, str):
-        try:
-            if len(until) == 10:
-                until = datetime.date.fromisoformat(until)
-            else:
-                until = datetime.datetime.fromisoformat(until)
-        except ValueError:
-            raise ValueError("The date %r cannot be read: write it as "
-                             "2016-12-22" % until) from None
-    if not isinstance(until, datetime.datetime):
-        until = datetime.datetime.combine(until, datetime.time.max)
-    if until.tzinfo is None:
-        until = until.replace(tzinfo=datetime.timezone.utc)
-    return until
+    return actions.read_moment(until, datetime.time.max)
 
 
 def remove_undated(graph, already_there):
