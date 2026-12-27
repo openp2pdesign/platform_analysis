@@ -1,6 +1,7 @@
 """The shared core: from a list of actions to the networks."""
 
 import copy
+import datetime
 import json
 import os
 from collections import Counter
@@ -42,6 +43,17 @@ def load(tmp_path):
 
 def links(graph):
     return Counter((u, v, d["type"]) for u, v, d in graph.edges(data=True))
+
+
+def pairs(graph):
+    """The links of an undirected network: the order of the two is the same."""
+    assert not graph.is_directed()
+    return Counter((*sorted((u, v)), d["type"])
+                   for u, v, d in graph.edges(data=True))
+
+
+def took_part(data, **options):
+    return actions.people_network(data, network="took_part", **options)
 
 
 def make(number, actor, verb, thing, **more):
@@ -133,43 +145,211 @@ def test_unknown_people_give_a_warning(load, example):
         load(example)
 
 
-# People network
+# The two networks of people
 
-PEOPLE = Counter([
-    (ANNA, BEN, "invited"),
-    (ANNA, CARLA, "invited"),
+ANSWERED = Counter([
     (CARLA, ANNA, CHANGED),
     (ANNA, BEN, "mentioned"),
-    (BEN, ANNA, JOINED),
     (BEN, ANNA, REPLIED),
-    (CARLA, ANNA, JOINED),
-    (CARLA, BEN, JOINED),
+    (BEN, BEN, CHANGED)])
+
+TOOK_PART = Counter([
+    (ANNA, CARLA, CHANGED),
+    (ANNA, BEN, JOINED),
+    (ANNA, CARLA, JOINED),
+    (BEN, CARLA, JOINED),
     (BEN, BEN, CHANGED)])
 
 
-def test_people_network():
-    graph = actions.people_network(actions.read_openmeta_actions(FULL))
-    assert links(graph) == PEOPLE
+def test_answered_is_the_default():
+    data = actions.read_openmeta_actions(FULL)
+    graph = actions.people_network(data)
+    assert graph.is_directed()
+    assert links(graph) == ANSWERED
+    assert links(actions.people_network(data, network="answered")) == ANSWERED
     between = [1 for u, v in graph.edges() if u != v]
-    assert len(between) == 8
-    assert [(u, v) for u, v in graph.edges() if u == v] == [(BEN, BEN)]
+    assert (graph.number_of_edges(), len(between)) == (4, 3)
     assert dict(graph.nodes(data=True)) == {
         ANNA: {"kind": "person", "Label": "anna"},
         BEN: {"kind": "person", "Label": "ben"},
         CARLA: {"kind": "person", "Label": "carla"}}
 
 
-def test_people_network_with_non_humans():
-    graph = actions.people_network(
-        actions.read_openmeta_actions(FULL), non_humans=True,
-        product="OpenMetaDesign")
-    assert graph.number_of_edges() == 11
-    assert links(graph) == PEOPLE + Counter([
+def test_took_part():
+    graph = took_part(actions.read_openmeta_actions(FULL))
+    assert pairs(graph) == TOOK_PART
+    between = [1 for u, v in graph.edges() if u != v]
+    assert (graph.number_of_edges(), len(between)) == (5, 4)
+    assert set(graph) == {ANNA, BEN, CARLA}
+
+
+def test_another_network_is_refused():
+    with pytest.raises(ValueError, match="joined.*answered.*took_part"):
+        actions.people_network(
+            actions.read_openmeta_actions(FULL), network="joined")
+
+
+def test_both_networks_with_non_humans():
+    data = actions.read_openmeta_actions(FULL)
+    options = {"non_humans": True, "product": "OpenMetaDesign"}
+    answered = actions.people_network(data, **options)
+    assert answered.number_of_edges() == 6
+    assert links(answered) == ANSWERED + Counter([
         (PLATFORM, BEN, CHANGED), (PLATFORM, BEN, BECAUSE)])
-    assert graph.nodes[PLATFORM] == {
-        "kind": "system", "Label": "OpenMetaDesign Actor"}
-    names = {d["actor"] for u, v, d in graph.edges(data=True) if u == PLATFORM}
-    assert names == {"OpenMetaDesign Actor (activity deleted)"}
+    together = took_part(data, **options)
+    assert together.number_of_edges() == 7
+    assert pairs(together) == TOOK_PART + Counter([
+        (BEN, PLATFORM, CHANGED), (BEN, PLATFORM, BECAUSE)])
+    for graph in (answered, together):
+        assert graph.nodes[PLATFORM] == {
+            "kind": "system", "Label": "OpenMetaDesign Actor"}
+        assert {d["actor"] for u, v, d in graph.edges(data=True)
+                if PLATFORM in (u, v)} == {
+                    "OpenMetaDesign Actor (activity deleted)"}
+
+
+def messages(*made):
+    """Messages in one discussion: who writes, and more."""
+    return [make(n, "person:" + who, "commented", "discussion:d", **more)
+            for n, (who, more) in enumerate(made, start=1)]
+
+
+def test_an_answer_that_also_mentions(load, example):
+    example["actions"] = messages(
+        ("anna", {}), ("carla", {}),
+        # The same person is answered and mentioned: one link
+        ("ben", {"replyTo": "x01", "mentions": ["anna", "carla", "carla"]}))
+    data = load(example)
+    assert links(actions.people_network(data)) == Counter([
+        (BEN, ANNA, REPLIED), (BEN, CARLA, "mentioned")])
+    # The full network does not change: a link for each
+    assert links(actions.full_network(data))[(BEN, ANNA, "mentioned")] == 1
+
+
+def test_a_message_that_answers_nobody_gives_no_link(load, example):
+    example["actions"] = messages(("anna", {}), ("ben", {}))
+    data = load(example)
+    graph = actions.people_network(data)
+    assert links(graph) == Counter()
+    assert set(graph) == {ANNA, BEN}
+    assert pairs(took_part(data)) == Counter([(ANNA, BEN, JOINED)])
+
+
+def test_once_per_person(load, example):
+    example["actions"] = messages(
+        ("anna", {}), ("anna", {}), ("ben", {}), ("anna", {})) + [
+            make(5, "person:anna", "created", "flow:f"),
+            make(6, "person:anna", "moved", "flow:f"),
+            make(7, "person:anna", "created", "activity:f"),
+            make(8, "person:ben", "deleted", "flow:f")]
+    data = load(example)
+    # The activity with the same id is another item
+    changes = Counter({(ANNA, ANNA, CHANGED): 1, (BEN, ANNA, CHANGED): 1})
+    assert links(actions.people_network(data)) == changes
+    assert pairs(took_part(data)) == Counter({
+        (ANNA, ANNA, CHANGED): 1, (ANNA, BEN, CHANGED): 1,
+        (ANNA, ANNA, JOINED): 2, (ANNA, BEN, JOINED): 2})
+
+
+def test_each_earlier_message_or_change(load, example):
+    example["actions"] = messages(
+        ("anna", {}), ("anna", {}), ("ben", {}), ("anna", {})) + [
+            make(5, "person:anna", "created", "flow:f"),
+            make(6, "person:anna", "moved", "flow:f"),
+            make(7, "person:ben", "deleted", "flow:f")]
+    data = load(example)
+    assert links(actions.people_network(data, each_earlier=True)) == Counter({
+        (ANNA, ANNA, CHANGED): 1, (BEN, ANNA, CHANGED): 2})
+    assert pairs(took_part(data, each_earlier=True)) == Counter({
+        (ANNA, ANNA, CHANGED): 1, (ANNA, BEN, CHANGED): 2,
+        (ANNA, ANNA, JOINED): 3, (ANNA, BEN, JOINED): 3})
+
+
+def test_a_message_is_not_a_change(load, example):
+    example["actions"] = messages(("anna", {})) + [
+        make(2, "person:ben", "deleted", "discussion:d")]
+    data = load(example)
+    assert links(actions.people_network(data)) == Counter()
+    assert pairs(took_part(data)) == Counter()
+
+
+# A period
+
+def test_a_period_only_filters_the_links(load, example):
+    example["actions"] = [
+        make(1, "person:anna", "created", "flow:f", date="2026-04-01T10:00Z"),
+        make(2, "person:anna", "commented", "discussion:d",
+             date="2026-04-02T10:00Z"),
+        make(3, "person:ben", "edited", "flow:f", date="2026-04-03T10:00Z"),
+        make(4, "person:ben", "commented", "discussion:d", replyTo="x02",
+             date="2026-04-04T23:59:59.5Z"),
+        make(5, "person:carla", "edited", "flow:f", date="2026-04-05T00:00Z")]
+    data = load(example)
+    days = {"since": "2026-04-03", "until": "2026-04-04"}
+    # What came before the period is still known
+    graph = actions.people_network(data, **days)
+    assert links(graph) == Counter([
+        (BEN, ANNA, CHANGED), (BEN, ANNA, REPLIED)])
+    # Who only acts out of the period is not there
+    assert set(graph) == {ANNA, BEN}
+    assert pairs(took_part(data, **days)) == Counter([
+        (ANNA, BEN, CHANGED), (ANNA, BEN, JOINED)])
+    assert set(actions.people_network(data, until="2026-04-02")) == {ANNA}
+    assert links(actions.people_network(data, since="2026-04-05")) == Counter([
+        (CARLA, ANNA, CHANGED), (CARLA, BEN, CHANGED)])
+
+
+@pytest.mark.parametrize("network", ["answered", "took_part"])
+@pytest.mark.parametrize("each_earlier", [False, True])
+def test_periods_add_up_to_the_whole(network, each_earlier):
+    data = actions.read_openmeta_actions(FULL)
+    options = {"network": network, "each_earlier": each_earlier}
+
+    def found(**days):
+        return Counter(
+            (frozenset((u, v)), d["type"], d["node"]) for u, v, d in
+            actions.people_network(data, **options, **days).edges(data=True))
+    assert found(until="2026-03-04") + found(since="2026-03-05") == found()
+
+
+def test_dates_of_a_period():
+    data = actions.read_openmeta_actions(FULL)
+
+    def number(**days):
+        return actions.people_network(data, **days).number_of_edges()
+    # a09 is at 16:20
+    assert number(until="2026-03-04T16:20:00+00:00") == 3
+    assert number(until="2026-03-04T17:19:00+01:00") == 2
+    assert number(since="2026-03-04T16:20:00") == 2
+    assert number(since=datetime.date(2026, 3, 4),
+                  until=datetime.date(2026, 3, 4)) == 3
+    with pytest.raises(ValueError, match="yesterday"):
+        number(since="yesterday")
+    with pytest.raises(ValueError, match="since.*until"):
+        number(since="2026-03-05", until="2026-03-04")
+
+
+# Which rule a network uses
+
+def test_each_network_says_its_rule(tmp_path):
+    data = actions.read_openmeta_actions(FULL)
+    path = str(tmp_path / "graph.graphml")
+    rules = set()
+    for network in ("answered", "took_part"):
+        for each_earlier in (False, True):
+            graph = actions.people_network(
+                data, network=network, each_earlier=each_earlier,
+                since="2026-03-01", until="2026-03-31")
+            about = dict(graph.graph)
+            assert about["network"] == network
+            assert about["since"] == "2026-03-01T00:00:00+00:00"
+            assert about["until"].startswith("2026-03-31T23:59:59")
+            rules.add((about["rule"], about["counting"]))
+            sna.save_graph(graph, path, self_loops=False)
+            saved = nx.read_graphml(path, force_multigraph=True)
+            assert {k: saved.graph[k] for k in about} == about
+    assert len(rules) == 4
+    assert "since" not in actions.people_network(data).graph
 
 
 def test_a_link_describes_the_later_action():
@@ -182,24 +362,24 @@ def test_a_link_describes_the_later_action():
     assert isinstance(link["endopen"], int)
 
 
-def test_one_link_for_each_earlier_action(load, example):
+def test_links_of_took_part_have_their_action_and_who_acts():
+    graph = took_part(actions.read_openmeta_actions(FULL))
+    link = [d for u, v, d in graph.edges(data=True)
+            if {u, v} == {CARLA, ANNA} and d["type"] == CHANGED][0]
+    assert (link["node"], link["actor"]) == ("a07", "carla")
+    assert link["actor_id"] == CARLA
+    assert link["start"].isoformat() == "2026-03-04T15:30:00+00:00"
+
+
+def test_invited_and_removed_are_only_in_the_full_network(load, example):
     example["actions"] = [
-        make(1, "person:anna", "created", "flow:f"),
-        make(2, "person:anna", "moved", "flow:f"),
-        make(3, "person:anna", "created", "activity:f"),
-        make(4, "person:ben", "deleted", "flow:f")]
-    # The activity with the same id is another item
-    assert links(actions.people_network(load(example))) == Counter({
-        (ANNA, ANNA, CHANGED): 1, (BEN, ANNA, CHANGED): 2})
-
-
-def test_removed_people(load, example):
-    example["actions"] = [make(1, "person:anna", "removed", "person:ben")]
+        make(1, "person:anna", "invited", "person:ben"),
+        make(2, "person:anna", "removed", "person:ben")]
     data = load(example)
-    assert links(actions.people_network(data)) == Counter(
-        [(ANNA, BEN, "removed")])
+    assert len(actions.people_network(data)) == 0
+    assert len(took_part(data)) == 0
     assert links(actions.full_network(data)) == Counter(
-        [(ANNA, BEN, "removed")])
+        [(ANNA, BEN, "invited"), (ANNA, BEN, "removed")])
 
 
 def test_people_without_links_are_in_the_network(load, example):
@@ -242,9 +422,10 @@ def test_unknown_people_are_never_one_person(load, example):
              about={"kind": "flow", "id": "f"})]
     with pytest.warns(UserWarning, match="4 actions"):
         data = load(example)
-    people = actions.people_network(data)
-    assert links(people) == Counter()
-    assert set(people) == {ANNA, BEN}
+    for people in (actions.people_network(data), took_part(data),
+                   took_part(data, each_earlier=True)):
+        assert people.number_of_edges() == 0
+        assert set(people) == {ANNA, BEN}
     full = actions.full_network(data)
     assert set(full) == {ANNA, BEN, "flow:f", "discussion:d"}
     assert links(full) == Counter([
@@ -308,12 +489,15 @@ def test_ids_of_different_kinds_never_mix(load, example):
 
 @pytest.mark.parametrize("network, options", [
     ("people_network", {}), ("people_network", {"non_humans": True}),
-    ("full_network", {})])
+    ("people_network", {"network": "took_part"}), ("full_network", {})])
 def test_the_file_with_codes_gives_the_same_networks(network, options):
     network = getattr(actions, network)
     names = network(actions.read_openmeta_actions(FULL), **options)
     codes = network(actions.read_openmeta_actions(CODES), **options)
-    assert links(nx.relabel_nodes(names, TO_CODES)) == links(codes)
+    if names.is_directed():
+        assert links(nx.relabel_nodes(names, TO_CODES)) == links(codes)
+    else:
+        assert pairs(nx.relabel_nodes(names, TO_CODES)) == pairs(codes)
     assert set(nx.relabel_nodes(names, TO_CODES)) == set(codes)
     assert codes.nodes["person:P1"]["Label"] == "P1"
 
@@ -472,12 +656,13 @@ def test_a_bot_or_a_thing_without_a_cause(load, example, kind):
     node = kind + ":helper-1"
     graph = actions.people_network(data, non_humans=True)
     assert links(graph) == Counter([
-        (node, ANNA, JOINED), (node, ANNA, REPLIED), (node, ANNA, "mentioned"),
-        (ANNA, ANNA, JOINED), (ANNA, node, JOINED), (ANNA, node, REPLIED)])
+        (node, ANNA, REPLIED), (ANNA, node, REPLIED)])
     assert {d["actor"] for u, v, d in graph.edges(data=True)
             if u == node} == {"helper-1"}
-    assert links(actions.people_network(data)) == Counter(
-        [(ANNA, ANNA, JOINED)])
+    assert links(actions.people_network(data)) == Counter()
+    assert pairs(took_part(data)) == Counter([(ANNA, ANNA, JOINED)])
+    assert pairs(took_part(data, non_humans=True)) == Counter({
+        (ANNA, ANNA, JOINED): 1, tuple(sorted((ANNA, node))) + (JOINED,): 2})
 
 
 def test_an_invited_bot(load, example, kind):
@@ -487,8 +672,7 @@ def test_an_invited_bot(load, example, kind):
     data = load(example)
     node = kind + ":helper-1"
     expected = Counter([(ANNA, node, "invited"), (ANNA, node, "removed")])
-    assert links(actions.people_network(data)) == Counter()
-    assert links(actions.people_network(data, non_humans=True)) == expected
+    assert links(actions.people_network(data, non_humans=True)) == Counter()
     assert links(actions.full_network(data)) == expected
 
 
@@ -500,12 +684,15 @@ def test_a_bot_or_a_thing_needs_an_id(load, example, kind):
 # Saving and time series
 
 @pytest.mark.parametrize("name, options, number", [
-    ("people_network", {}, 9), ("people_network", {"non_humans": True}, 11),
+    ("people_network", {}, 4), ("people_network", {"non_humans": True}, 6),
+    ("people_network", {"network": "took_part"}, 5),
+    ("people_network", {"network": "took_part", "non_humans": True}, 7),
     ("full_network", {}, 16)])
 def test_save_graph_and_time_series(tmp_path, name, options, number):
     graph = getattr(actions, name)(
         actions.read_openmeta_actions(FULL), **options)
-    before = links(graph)
+    count = links if graph.is_directed() else pairs
+    before = count(graph)
     nodes = copy.deepcopy(dict(graph.nodes(data=True)))
     series = sna.graph_to_pandas_time_series(graph)
     assert len(series) == number
@@ -516,13 +703,44 @@ def test_save_graph_and_time_series(tmp_path, name, options, number):
     filename = str(tmp_path / "graph.graphml")
     sna.save_graph(graph, filename, self_loops=True)
     saved = nx.read_graphml(filename, force_multigraph=True)
-    assert links(saved) == before
+    assert saved.is_directed() == graph.is_directed()
+    assert count(saved) == before
     assert dict(saved.nodes(data=True)) == nodes
     # Each link has its own id in the file
     assert len({key for u, v, key in saved.edges(keys=True)}) == number
     again = sna.graph_to_pandas_time_series(saved)
-    assert sorted(again["start"]) == sorted(series["start"])
+    columns = ["0", "1", "node", "type", "start"]
+    assert sorted(again[columns].values.tolist()) == sorted(
+        series[columns].values.tolist())
 
     sna.save_graph(graph, filename, self_loops=False)
     saved = nx.read_graphml(filename, force_multigraph=True)
     assert all(u != v for u, v in saved.edges())
+
+
+def test_who_acts_comes_first_in_the_time_series(load, example):
+    # Anna is the first node, and in an undirected network she would always
+    # come first
+    example["actions"] = messages(
+        ("anna", {}), ("ben", {}), ("ben", {}), ("anna", {}))
+    series = sna.graph_to_pandas_time_series(took_part(load(example)))
+    assert sorted(series[["0", "1", "node"]].values.tolist()) == [
+        [ANNA, ANNA, "x04"], [ANNA, BEN, "x04"], [BEN, ANNA, "x02"],
+        [BEN, ANNA, "x03"], [BEN, BEN, "x03"]]
+    moments = sna.type_stats(
+        sna.time_analysis(series, "user", 0, "combined"), "user")
+    assert moments == {ANNA: 1, BEN: 2}
+
+
+def test_new_names_for_the_nodes_are_not_guessed():
+    graph = nx.relabel_nodes(
+        took_part(actions.read_openmeta_actions(FULL)), TO_CODES)
+    with pytest.raises(ValueError, match="actor_id"):
+        sna.graph_to_pandas_time_series(graph)
+
+
+def test_an_undirected_network_without_who_acts():
+    graph = nx.MultiGraph()
+    graph.add_edge("a", "b", type="t", endopen=2026, start="2026-01-01")
+    series = sna.graph_to_pandas_time_series(graph)
+    assert series[["0", "1"]].values.tolist() == [["a", "b"]]

@@ -372,3 +372,82 @@ def test_a_date_that_cannot_be_read(server, filename):
     data = read(filename)
     with pytest.raises(ValueError, match="yesterday"):
         count(data, until="yesterday")
+
+
+# Discussions, to compare with other platforms
+
+def discussions(data, **options):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return github_data.discussions_network(data, **options)
+
+
+def undirected(graph):
+    assert not graph.is_directed()
+    return Counter((*sorted((u, v)), d["type"])
+                   for u, v, d in graph.edges(data=True))
+
+
+BOB, CAROL = "person:Bob", "person:Carol"
+JOINED = "joined the discussion after"
+
+
+def test_discussions_once_per_person(server, filename):
+    graph = discussions(read(filename))
+    # Issue 1: Bob, Carol, (deleted), robot, Bob; pull 4: Dave, Olivia.
+    # A bot is not a person
+    assert undirected(graph) == Counter({
+        (BOB, CAROL, JOINED): 2, (BOB, BOB, JOINED): 1,
+        ("person:Dave", "person:Olivia", JOINED): 1})
+    assert graph.graph["network"] == "took_part"
+    assert graph.nodes[BOB] == {"kind": "person", "Label": "Bob"}
+    robot = discussions(read(filename), non_humans=True)
+    assert robot.nodes["bot:robot[bot]"]["kind"] == "bot"
+    assert robot.number_of_edges() == 4 + 3
+
+
+def test_discussions_as_the_existing_functions(server, filename):
+    """With each earlier message, the links are the existing ones."""
+    data = read(filename)
+    for until in (None, "2018-02-28"):
+        old = Counter(
+            (*sorted((u, v)), sna.to_utc(d["start"]))
+            for u, v, d in count(data, until=until).edges(data=True)
+            if d["type"] == "issue comment")
+        graph = discussions(
+            data, non_humans=True, each_earlier=True, until=until)
+        new = Counter(
+            (*sorted(graph.nodes[n]["Label"] for n in (u, v)),
+             sna.to_utc(d["start"])) for u, v, d in graph.edges(data=True))
+        assert new == old
+
+
+def test_discussions_in_a_period(server, filename):
+    # The last comment of issue 1. What came before is still known
+    graph = discussions(read(filename), since="2018-02-01")
+    assert undirected(graph) == Counter({
+        (BOB, CAROL, JOINED): 1, (BOB, BOB, JOINED): 1})
+
+
+def test_discussions_say_what_is_missing(server, filename):
+    server.status["/issues/comments"] = 403
+    data = read(filename)
+    with pytest.warns(UserWarning) as found:
+        github_data.discussions_network(data)
+    said = str(found[-1].message)
+    assert "issueComments (403)" in said
+    assert "messages by deleted accounts: 1" in said
+    # This has nothing to do with discussions
+    assert "collaborators" not in said
+
+
+def test_discussions_need_a_finished_file(server, filename):
+    data = read(filename)
+    data["complete"] = False
+    with pytest.raises(ValueError, match="not finished"):
+        github_data.discussions_network(data)
+
+
+def test_discussions_in_the_time_series(server, filename):
+    series = sna.graph_to_pandas_time_series(discussions(read(filename)))
+    assert sorted(series["0"]) == [BOB, BOB, CAROL, "person:Olivia"]
