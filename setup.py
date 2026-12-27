@@ -10,16 +10,16 @@ from distutils.core import setup
 setup(
     name='platform_analysis',
     packages=['platform_analysis'],
-    python_requires='>=3.9',
+    python_requires='>=3.12',
     install_requires=[
-        "PyGithub",
-        "networkx",
-        "python-dateutil",
-        "xmltodict",
-        "pandas",
-        "pydiscourse",
-        "ratelimit",
-        "twitter"
+        "PyGithub>=2.11.0",
+        "networkx>=3.7",
+        "python-dateutil>=4.0.0",
+        "xmltodict>=1.1.1",
+        "pandas>=3.1.2",
+        "pydiscourse>=1.7.0",
+        "ratelimit>=2.2.1",
+        "twitter>=1.19.6"
     ],
     version='0.31',
     description='A Python library for Social Network Analysis of (open) collaboration on platforms like Git and GitHub',

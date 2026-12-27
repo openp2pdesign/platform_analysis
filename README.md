@@ -35,7 +35,7 @@ The page [How interactions are counted](doc/interactions.rst) explains the rules
 
 ## Install
 
-You need Python 3.9 or later. The published version is on PyPI:
+You need Python 3.12 or later. The published version is on PyPI:
 
 `pip install platform_analysis`
 
