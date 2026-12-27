@@ -89,7 +89,7 @@ def find_mentions(text):
     text = remove_code_and_quotes(text)
     # Web addresses, with or without http://
     text = re.sub(
-        r"(?:\b[a-z][a-z0-9+.-]*://|\bwww\.|"
+        r"(?:\b[a-z][a-z0-9+.-]{0,30}://|\bwww\.|"
         r"(?<![\w@.-])(?:[a-z0-9-]+\.)+[a-z]{2,}/)"
         r"(?:\([^\s()<>]*\)|[^\s()<>])*",
         " ", text, flags=re.IGNORECASE)

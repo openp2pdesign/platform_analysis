@@ -1,6 +1,7 @@
 """Which names are taken from a text, and which person they belong to."""
 
 import datetime
+import time
 
 import networkx as nx
 import pytest
@@ -142,3 +143,11 @@ def test_clean_graph_joins_a_mention_with_a_person_found_later():
     assert mentions(graph) == [("Zoe", "Bob")]
     assert graph.nodes["Bob"]["committer"] == "Yes"
     assert graph.nodes["Bob"]["Label"] == "Bob"
+
+
+@pytest.mark.parametrize("text", ["a." * 32000, "@" + "a-" * 32000])
+def test_long_texts_are_read_quickly(text):
+    # GitHub allows 65536 characters; these took about 10 seconds
+    start = time.perf_counter()
+    assert names(text) == []
+    assert time.perf_counter() - start < 3
