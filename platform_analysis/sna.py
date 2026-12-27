@@ -13,6 +13,21 @@ import datetime
 import pandas as pd
 
 
+def to_utc(date):
+    """
+    Convert a date to UTC. Dates without a time zone are already in UTC (as
+    those from GitHub), and so are the dates written as text by save_graph.
+    """
+
+    if isinstance(date, str):
+        try:
+            date = datetime.datetime.strptime(date, '%Y/%m/%d-%H:%M:%S')
+        except ValueError:
+            pass
+
+    return pd.to_datetime(date, utc=True)
+
+
 def save_graph(graph, filename, self_loops):
     """
     Transform date on a graph to string and save as a graphml file
@@ -36,7 +51,8 @@ def save_graph(graph, filename, self_loops):
 
 def graph_to_pandas_time_series(graph):
     """
-    Transform a graph into a pandas time series DataFrame.
+    Transform a graph into a pandas time series DataFrame. All the dates of
+    the interactions (the start column) are in UTC.
     """
 
     # List of rows
@@ -72,7 +88,7 @@ def graph_to_pandas_time_series(graph):
             msg,
             d["type"],
             d["endopen"],
-            d["start"],
+            to_utc(d["start"]),
             1
             ]
         # Add the new row to the DataFrame of interactions
@@ -87,7 +103,7 @@ def graph_to_pandas_time_series(graph):
                       7: 'value'}, inplace=True)
 
     # Convert column strings to datetimes
-    time_dataframe['start'] = pd.to_datetime(time_dataframe['start'])
+    time_dataframe['start'] = pd.to_datetime(time_dataframe['start'], utc=True)
     time_dataframe['endopen'] = pd.to_datetime(time_dataframe['endopen'])
 
     return time_dataframe
