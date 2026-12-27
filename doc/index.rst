@@ -15,6 +15,7 @@ A Python library for studying (open) collaboration on platforms with Social Netw
 
    install
    interactions
+   measures
    platform_analysis_example.ipynb
    research
    credits

@@ -44,6 +44,14 @@ platform\_analysis\.hg module
     :undoc-members:
     :show-inheritance:
 
+platform\_analysis\.measures module
+------------------------------------
+
+.. automodule:: platform_analysis.measures
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 platform\_analysis\.sna module
 ------------------------------
 
