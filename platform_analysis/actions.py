@@ -280,3 +280,36 @@ def add_links_to_people(graph, action, names, non_humans):
     if cause is not None and non_humans:
         add_link(graph, actor, cause["actor"], "acted because of", action,
                  names)
+
+
+def full_network(data, product=None):
+    """
+    The network of people, non-humans and things, from a list of actions (see
+    read_openmeta_actions). Each node has its kind: person, system (a
+    non-human), project, discussion, or a kind of the product.
+
+    The type of the links is the verb of each action, or: mentioned, replied
+    to, acted because of, and about, from each discussion to its item. For the
+    product, see people_network.
+    """
+
+    graph = nx.MultiDiGraph()
+    names = Names(data, product)
+    # The discussions that already have a link to their item
+    linked = set()
+
+    for action in data["actions"]:
+        # Also the actions of unknown people say that these things exist
+        for thing in (action["actor"], action["object"]):
+            if thing["id"] is not None:
+                add_node(graph, thing, names)
+        add_link(graph, action["actor"], action["object"], action["verb"],
+                 action, names)
+        add_links_to_people(graph, action, names, non_humans=True)
+
+        discussion, item = action["object"], action.get("about")
+        if item is not None and node_id(discussion) not in linked:
+            linked.add(node_id(discussion))
+            add_link(graph, discussion, item, "about", action, names)
+
+    return graph
