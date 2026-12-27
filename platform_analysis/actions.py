@@ -12,11 +12,18 @@ import datetime
 import json
 import warnings
 
+import networkx as nx
+
 
 FORMAT = "openmeta-actions"
 VERSIONS = ["0.1"]
 VERBS = ["created", "edited", "moved", "deleted", "commented", "invited",
          "removed"]
+# The verbs that change an item
+CHANGES = ["created", "edited", "moved", "deleted"]
+# Outside services: their name, and what an edit means for them. The place of
+# an activity is looked for only when its address changes
+SERVICES = {"google-geocoding": ("Google", "address changed")}
 
 
 def read_openmeta_actions(filename):
@@ -125,3 +132,151 @@ def check_thing(thing, key, where):
     if not isinstance(thing.setdefault("id", None), str) and not (
             thing["kind"] == "person" and thing["id"] is None):
         raise ValueError("%s: %s has no id" % (where, key))
+
+
+def node_id(thing):
+    """
+    The name of a node: the kind and the id, for example "person:anna". Two
+    things of different kinds can have the same id, and never mix.
+    """
+
+    return thing["kind"] + ":" + thing["id"]
+
+
+class Names:
+    """
+    The names of people, non-humans and things in a list of actions.
+    """
+
+    def __init__(self, data, product=None):
+        self.actions = {action["id"]: action for action in data["actions"]}
+        self.people = {person["id"]: person.get("username")
+                       for person in data.get("people") or []}
+        # Without the name of the product, use the name of the platform
+        self.product = product or data.get("source") or "Platform"
+
+    def of(self, thing):
+        """The name of a node. Things only have their id."""
+        if thing["kind"] == "person":
+            return self.people.get(thing["id"]) or thing["id"]
+        if thing["kind"] != "system":
+            return thing["id"]
+        if thing["id"] == "platform":
+            return self.product + " Actor"
+        if thing["id"] in SERVICES:
+            return SERVICES[thing["id"]][0] + " Actor"
+        # For example, "weather-forecast" is Weather
+        name = thing["id"].split("-")[0]
+        return name[:1].upper() + name[1:] + " Actor"
+
+    def in_action(self, action):
+        """
+        The name of who acts, on a link. Non-humans have their context: the
+        action that made them act.
+        """
+        actor = action["actor"]
+        cause = self.actions.get(action.get("causedBy"))
+        if actor["kind"] != "system" or cause is None:
+            return self.of(actor)
+        if cause["verb"] == "edited" and actor["id"] in SERVICES:
+            context = SERVICES[actor["id"]][1]
+        else:
+            verb = "changed" if cause["verb"] == "edited" else cause["verb"]
+            context = cause["object"]["kind"] + " " + verb
+        return self.of(actor) + " (" + context + ")"
+
+
+def add_node(graph, thing, names):
+    """
+    Add a person, a non-human or a thing to a network.
+    """
+
+    graph.add_node(node_id(thing), kind=thing["kind"], Label=names.of(thing))
+
+
+def add_link(graph, first, second, link_type, action, names):
+    """
+    Add a link that comes from an action. The links of unknown people are left
+    out: two unknown people could be the same person, or not.
+    """
+
+    if first["id"] is None or second["id"] is None:
+        return
+    add_node(graph, first, names)
+    add_node(graph, second, names)
+    attributes = {}
+    if first == action["actor"]:
+        attributes["actor"] = names.in_action(action)
+    # The key is different for each link of the graph, as GraphML needs
+    graph.add_edge(
+        node_id(first), node_id(second), key=graph.number_of_edges() + 1,
+        node=action["id"], type=link_type, start=action["date"],
+        endopen=datetime.datetime.now().year, **attributes)
+
+
+def people_network(data, non_humans=False, product=None):
+    """
+    The network of who interacts with whom, from a list of actions (see
+    read_openmeta_actions). Links go from who acts to who is reached, one for
+    each earlier action. Their types are:
+
+    - changed the same item after
+    - joined the discussion after
+    - replied to (it counts also as joined)
+    - mentioned
+    - invited, removed
+    - acted because of (only with non_humans=True)
+
+    Only people are in the network, unless non_humans is True. The product is
+    the name of the app, for the names of its non-humans: "OpenMetaDesign"
+    gives "OpenMetaDesign Actor".
+    """
+
+    graph = nx.MultiDiGraph()
+    names = Names(data, product)
+    # The earlier actions on each item, and in each discussion
+    earlier = {}
+
+    # The actions are already in order, with each cause before its effects
+    for action in data["actions"]:
+        actor, verb, thing = action["actor"], action["verb"], action["object"]
+        if actor["kind"] != "person" and not non_humans:
+            continue
+        if actor["id"] is not None:
+            add_node(graph, actor, names)
+
+        if verb in CHANGES or verb == "commented":
+            link_type = "joined the discussion after"
+            if verb in CHANGES:
+                link_type = "changed the same item after"
+            history = earlier.setdefault((thing["kind"], thing["id"]), [])
+            for previous in history:
+                add_link(graph, actor, previous, link_type, action, names)
+            history.append(actor)
+        elif thing["kind"] == "person":
+            # invited, removed
+            add_link(graph, actor, thing, verb, action, names)
+
+        add_links_to_people(graph, action, names, non_humans)
+
+    return graph
+
+
+def add_links_to_people(graph, action, names, non_humans):
+    """
+    Add the links that are the same in all the networks: replied to,
+    mentioned, and acted because of.
+    """
+
+    actor = action["actor"]
+    message = names.actions.get(action.get("replyTo"))
+    if message is not None and (
+            non_humans or message["actor"]["kind"] == "person"):
+        add_link(graph, actor, message["actor"], "replied to", action, names)
+    for person in action["mentions"]:
+        add_link(graph, actor, {"kind": "person", "id": person}, "mentioned",
+                 action, names)
+    cause = names.actions.get(action.get("causedBy"))
+    if cause is not None and non_humans:
+        add_link(graph, actor, cause["actor"], "acted because of", action,
+                 names)
