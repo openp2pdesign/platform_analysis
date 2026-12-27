@@ -152,6 +152,7 @@ def fork_analysis(repository, graph):
                     element=i.owner.login,
                     user_type="forker",
                     graph=local_graph)
+            edge_key += 1
             graph.add_edge(
                 i.owner.login,
                 repository.owner.login,
@@ -214,6 +215,7 @@ def pull_requests_analysis(repository, graph):
                             element=i.user,
                             user_type="forker",
                             graph=local_graph)
+                    edge_key += 1
                     graph.add_edge(
                         i.merged_by.login,
                         i.user.login,
@@ -244,6 +246,7 @@ def pull_requests_analysis(repository, graph):
                         element=repository.owner,
                         user_type="created a pull request",
                         graph=local_graph)
+                edge_key += 1
                 graph.add_edge(
                     i.user.login,
                     repository.owner.login,
@@ -274,6 +277,7 @@ def pull_requests_analysis(repository, graph):
                         element=i.assignee,
                         user_type="pull request assignee",
                         graph=local_graph)
+                edge_key += 1
                 graph.add_edge(
                     repository.owner.login,
                     i.assignee,
