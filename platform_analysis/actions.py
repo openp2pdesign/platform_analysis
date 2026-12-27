@@ -161,7 +161,8 @@ def node_id(thing):
 
 class Names:
     """
-    The names of people, non-humans and things in a list of actions.
+    The names of people, non-humans and things in a list of actions, for one
+    network.
     """
 
     def __init__(self, data, product=None):
@@ -172,6 +173,8 @@ class Names:
         # use the name of the platform
         self.product = (product or data.get("product") or
                         data.get("source") or "Platform")
+        # The links added until now
+        self.links = 0
 
     def of(self, thing):
         """The name of a node. Bots and things only have their id."""
@@ -229,9 +232,11 @@ def add_link(graph, first, second, link_type, action, names):
     if not graph.is_directed():
         # Here the order of the two does not say who acts
         attributes["actor_id"] = node_id(first)
-    # The key is different for each link of the graph, as GraphML needs
+    # The key is different for each link of the graph, as GraphML needs. To ask
+    # the graph for its number of links is slow in a big network
+    names.links += 1
     graph.add_edge(
-        node_id(first), node_id(second), key=graph.number_of_edges() + 1,
+        node_id(first), node_id(second), key=names.links,
         node=action["id"], type=link_type, start=action["date"],
         endopen=datetime.datetime.now().year, **attributes)
 
