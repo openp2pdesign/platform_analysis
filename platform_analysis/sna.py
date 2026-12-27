@@ -53,7 +53,8 @@ def save_graph(graph, filename, self_loops):
 def graph_to_pandas_time_series(graph):
     """
     Transform a graph into a pandas time series DataFrame. All the dates of
-    the interactions (the start column) are in UTC.
+    the interactions (the start column) are in UTC. A graph without links
+    gives an empty DataFrame, with the same columns.
     """
 
     # List of rows
@@ -97,6 +98,13 @@ def graph_to_pandas_time_series(graph):
         row_df = pd.DataFrame([new_row])
         rows_list.append(row_df)
 
+    # No links: an empty DataFrame, with the usual kind of content
+    if len(rows_list) == 0:
+        return time_dataframe.astype({
+            "0": "str", "1": "str", "node": "str", "msg": "str",
+            "type": "str", "endopen": "int64",
+            "start": "datetime64[us, UTC]", "value": "int64"})
+
     # Convert list to full dataframe
     time_dataframe = pd.concat(rows_list, axis=0)
     time_dataframe = time_dataframe.rename(columns={
@@ -121,7 +129,20 @@ def time_analysis(data, focus, interaction, structure):
     type of interaction, as in the charts of Menichinelli (2017). For example,
     a commit that links a person to three previous ones is one moment. To
     count links, use the rows of the DataFrame given as data.
+
+    Without interactions the result is empty. It has no columns, because they
+    are the types of interaction.
     """
+
+    # No interactions
+    if len(data) == 0:
+        times = pd.DatetimeIndex([], dtype="datetime64[us, UTC]")
+        if focus.lower() == "user":
+            return pd.DataFrame(index=pd.MultiIndex.from_arrays(
+                [pd.Index([], dtype="str"), times], names=['users', 'time']))
+        if structure.lower() == "combined":
+            return pd.Series(index=times, dtype="int64")
+        return pd.DataFrame(index=times)
 
     # Define the DataFrame index as time-based
     data.index = data['start']
