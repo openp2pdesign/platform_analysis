@@ -236,7 +236,8 @@ def add_link(graph, first, second, link_type, action, names):
         endopen=datetime.datetime.now().year, **attributes)
 
 
-def people_network(data, non_humans=False, product=None, network="answered"):
+def people_network(data, non_humans=False, product=None, network="answered",
+                   each_earlier=False):
     """
     The network of who interacts with whom, from a list of actions (see
     read_openmeta_actions). There are two networks:
@@ -252,8 +253,9 @@ def people_network(data, non_humans=False, product=None, network="answered"):
     To compare platforms, use "took_part" on both. In both networks a change
     links its author to everybody who changed the same item before ("changed
     the same item after"). Each message or change gives one link for each
-    person, also to oneself. To invite and to remove people are only in
-    full_network.
+    person, also to oneself. With each_earlier=True it gives one link for each
+    earlier message or change, as in Menichinelli (2017). To invite and to
+    remove people are only in full_network.
 
     Only people are in the network, unless non_humans is True: then there are
     also bots, things that act, the platform and outside services, and the
@@ -292,8 +294,9 @@ def people_network(data, non_humans=False, product=None, network="answered"):
                 (link_type, thing["kind"], thing["id"]), {})
             for previous in history.values():
                 add_link(graph, actor, previous, link_type, action, names)
-            # Each person counts once
-            history[actor["kind"], actor["id"]] = actor
+            # Each person counts once, or each action
+            history[action["id"] if each_earlier else (
+                actor["kind"], actor["id"])] = actor
 
         if non_humans:
             add_cause(graph, action, names)
