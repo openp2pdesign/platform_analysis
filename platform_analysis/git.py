@@ -14,7 +14,6 @@ import shutil
 import json
 from splitstream import splitfile
 from io import BytesIO
-import unicodedata
 from collections import OrderedDict
 from dateutil.parser import parse
 
@@ -30,8 +29,6 @@ def convert_log_to_dict(input_text):
     """
 
     items = []
-    #if type(input_text) != "str":
-    #    input_text = input_text.decode('utf-8')
     f = BytesIO(input_text)
     for jsonstr in splitfile(f, format="json"):
         try:
@@ -71,17 +68,11 @@ def get_commits_log(path):
     # Do a diff-tree for each commit
     for i in all_commits:
 
-        # Load the current commit id
-        current_commit = unicodedata.normalize(
-            'NFKD', i["@node"]).encode('ascii', 'ignore')
-
-        # Create the command for diff-tree
-        current_command = 'git diff-tree --no-commit-id --name-status -r ' + \
-            current_commit
-
         # Get the log of the files for the current commit
         git_commit_files_log = subprocess.check_output(
-            [current_command], cwd=path, shell=True)
+            ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
+             i["@node"]],
+            cwd=path).decode('utf-8')
 
         # Split the output in a list of files
         current_files_list = [
@@ -141,20 +132,13 @@ def get_files_log(path):
     # Do a diff-tree for each commit
     for i in all_commits:
 
-        # Load the current commit id
-        current_commit = unicodedata.normalize(
-            'NFKD', i["@node"]).encode('ascii', 'ignore')
-
-        # Create the command for diff-tree
-        current_command = 'git diff-tree --no-commit-id --name-status -r ' + \
-            current_commit.decode('utf-8')
-
         # Get the log of the files for the current commit
         git_commit_files_log = subprocess.check_output(
-            [current_command], cwd=path, shell=True)
+            ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
+             i["@node"]],
+            cwd=path).decode('utf-8')
 
         # Split the output in a list of files
-        git_commit_files_log = git_commit_files_log.decode('utf-8')
         current_files_list = [
             line for line in git_commit_files_log.split('\n')
             if line.strip() != ''

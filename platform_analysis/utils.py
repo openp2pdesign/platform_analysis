@@ -10,7 +10,7 @@
 
 import json
 from splitstream import splitfile
-from io import StringIO
+from io import BytesIO
 
 
 def convert_log_to_dict(input_text):
@@ -19,7 +19,7 @@ def convert_log_to_dict(input_text):
     """
 
     items = []
-    f = StringIO.StringIO(input_text)
+    f = BytesIO(input_text)
     for jsonstr in splitfile(f, format="json"):
         try:
             items.append(json.loads(jsonstr))
