@@ -426,36 +426,36 @@ def comments_analysis(discussion, graph, comment_type):
                 endopen=datetime.datetime.now().year)
             # removed msg=f["msg"],
 
-            # Check if there are any username mentions in the body of each
-            # comment, and add an edge if there are any
-            message_body = f["msg"]
-            message_body_split = message_body.split()
-            for word in message_body_split:
-                # If the word is an username...
-                if "@" in word:
-                    # Check that it is a username and not an e-mail address
-                    email_check = re.findall(r'[\w\.-]+@[\w\.-]+', word)
-                    # If it is not an e-mail address but an username, add an
-                    # edge
-                    if len(email_check) == 0:
-                        # Remove the @ mention char
-                        word = re.sub(r'@', "", word)
-                        # If the username is a word longer than 0 chars, then
-                        # create an edge from the issue comment author to the
-                        # mentioned username
-                        if len(word) != 0:
-                            # Remove strange punctuation at the end, if any
-                            if word[-1] in string.punctuation:
-                                word = word[:-1]
-                                edge_key += 1
-                                graph.add_edge(
-                                    f["author"]["#text"], word, key=edge_key,
-                                    type="comment mention", start=f["date"],
-                                    endopen=datetime.datetime.now().year)
-                                local_graph.add_edge(
-                                    f["author"]["#text"], word, key=edge_key,
-                                    type="comment mention", start=f["date"],
-                                    endopen=datetime.datetime.now().year)
+        # Check if there are any username mentions in the body of each
+        # comment, and add an edge if there are any
+        message_body = f["msg"]
+        message_body_split = message_body.split()
+        for word in message_body_split:
+            # If the word is an username...
+            if "@" in word:
+                # Check that it is a username and not an e-mail address
+                email_check = re.findall(r'[\w\.-]+@[\w\.-]+', word)
+                # If it is not an e-mail address but an username, add an
+                # edge
+                if len(email_check) == 0:
+                    # Remove the @ mention char
+                    word = re.sub(r'@', "", word)
+                    # If the username is a word longer than 0 chars, then
+                    # create an edge from the issue comment author to the
+                    # mentioned username
+                    if len(word) != 0:
+                        # Remove strange punctuation at the end, if any
+                        if word[-1] in string.punctuation:
+                            word = word[:-1]
+                            edge_key += 1
+                            graph.add_edge(
+                                f["author"]["#text"], word, key=edge_key,
+                                type="comment mention", start=f["date"],
+                                endopen=datetime.datetime.now().year)
+                            local_graph.add_edge(
+                                f["author"]["#text"], word, key=edge_key,
+                                type="comment mention", start=f["date"],
+                                endopen=datetime.datetime.now().year)
 
     return local_graph
 
