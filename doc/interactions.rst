@@ -108,7 +108,7 @@ In both networks:
 * Each link keeps its type, its date and its action.
 * To invite and to remove people are not in these networks. They are in the full network, see `OpenMetaDesign`_.
 
-**To compare platforms, use ``took_part`` on both**, with the same options. Not all the platforms have replies, and people do not use mentions in the same way everywhere. But on all of them you can see who wrote in the same discussion.
+**To compare platforms, use the network "took_part" on both**, with the same options. Not all the platforms have replies, and people do not use mentions in the same way everywhere. But on all of them you can see who wrote in the same discussion.
 
 .. code-block:: python
 
