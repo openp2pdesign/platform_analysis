@@ -232,7 +232,7 @@ def git_repo_analysis(git_files_log, graph):
                 second_actor = sorted_file_history[t]["author"]
                 # Add the nodes of the edge
                 graph.add_node(first_actor, Label=first_actor)
-                graph.add_node(first_actor, Label=second_actor)
+                graph.add_node(second_actor, Label=second_actor)
                 # Add the edge
                 github_analysis.edge_key += 1
                 graph.add_edge(
