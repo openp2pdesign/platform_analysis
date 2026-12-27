@@ -138,8 +138,8 @@ def time_analysis(data, focus, interaction, structure):
     if len(data) == 0:
         times = pd.DatetimeIndex([], dtype="datetime64[us, UTC]")
         if focus.lower() == "user":
-            return pd.DataFrame(index=pd.MultiIndex.from_arrays(
-                [pd.Index([], dtype="str"), times], names=['users', 'time']))
+            times = pd.MultiIndex.from_arrays(
+                [pd.Index([], dtype="str"), times], names=['users', 'time'])
         if structure.lower() == "combined":
             return pd.Series(index=times, dtype="int64")
         return pd.DataFrame(index=times)
@@ -185,8 +185,7 @@ def time_analysis(data, focus, interaction, structure):
     # Merge interactions if required by the user
     if structure.lower() == "combined":
         global_stats = global_stats.sum(axis=1)
-        for i in users_stats:
-            users_stats[i] = users_stats[i].sum(axis=1)
+        data_list = [each.sum(axis=1) for each in data_list]
 
     # Transform users_stats into a multi index DataFrame
     users_stats = pd.concat(data_list, keys=index_list)
