@@ -62,7 +62,7 @@ Which action a link describes
     The date, the text and the id of a link come from the later action: the one that creates the link.
 
 Links and moments are different numbers
-    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. ``sna.type_stats`` gives their totals, also for each user. The charts of the 2017 article show moments. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
+    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. ``sna.type_stats`` gives their totals, also for each user. With ``interaction=0`` the moments are of who acts, and with ``interaction=1`` of who receives. The charts of the 2017 article show moments. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
 
 Dates are in UTC
     People work in different time zones. The time series and the saved GraphML file have all the dates in UTC, so that they can be compared. An action close to midnight can therefore be on another day than in the local time of the person. Dates without a time zone are read as UTC.
@@ -126,7 +126,7 @@ The GitHub network has only discussions, and the other one also has changes. To 
 
 **Which rule a network uses** is written in the network, in ``graph.graph``, and in the GraphML file that ``sna.save_graph`` saves: ``network``, ``rule``, ``counting``, and ``since`` and ``until`` if you used them.
 
-**Undirected links and time.** An undirected link does not say who acts, so in ``took_part`` each link has it in ``actor_id``. The time series uses it: its first column is always who acts, and the moments of activity belong to that person. If you change the names of the nodes, change ``actor_id`` too: if not, there is an error.
+**Undirected links and time.** An undirected link does not say who acts, so in ``took_part`` each link has it in ``actor_id``. The time series uses it: its first column is always who acts, and with ``interaction=0`` the moments of activity belong to that person. With ``interaction=1`` both people receive, so each moment counts for both. If you change the names of the nodes, change ``actor_id`` too: if not, there is an error.
 
 Today these networks work for OpenMetaDesign. For the discussions of GitHub issues and pull requests there is ``took_part``. The other functions for Git and GitHub follow the rules in their own sections, and their results do not change.
 

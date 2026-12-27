@@ -60,6 +60,7 @@ Time:
 
 - `time_analysis` combines the types of interaction also for each user. Before, `structure="combined"` did nothing with `focus="user"`.
 - `type_stats` gives the totals of each user with `focus="user"`. Before, it gave nothing, or an error.
+- `time_analysis` counts who receives with `interaction=1`. Before, it stopped with an error, or gave the moments of who acts. In an undirected network both people receive.
 - `graph_to_pandas_time_series` accepts commits in different time zones.
 - `endopen` is a year (a number). Before, it became a date in 1970.
 - A network without links gives an empty time series and an empty analysis. Before, it was an error, for all the platforms.

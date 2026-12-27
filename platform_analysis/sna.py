@@ -58,7 +58,8 @@ def graph_to_pandas_time_series(graph):
 
     The first person (the column 0) is who acts, also in an undirected
     network, if its links have the attribute actor_id, as in the module
-    actions.
+    actions. An undirected network has one more column, directed, always
+    False: time_analysis needs it to know who receives.
     """
 
     # List of rows
@@ -126,6 +127,8 @@ def graph_to_pandas_time_series(graph):
 
     # Convert column strings to datetimes
     time_dataframe['start'] = pd.to_datetime(time_dataframe['start'], utc=True)
+    if not graph.is_directed():
+        time_dataframe['directed'] = False
     # endopen is a year: keep it as a number, also from a saved graph
     time_dataframe['endopen'] = pd.to_numeric(time_dataframe['endopen'])
 
@@ -142,6 +145,9 @@ def time_analysis(data, focus, interaction, structure):
     type of interaction, as in the charts of Menichinelli (2017). For example,
     a commit that links a person to three previous ones is one moment. To
     count links, use the rows of the DataFrame given as data.
+
+    With interaction=0 the moments are of who acts, and with interaction=1 of
+    who receives. In an undirected network both people receive.
 
     Without interactions the result is empty. It has no columns, because they
     are the types of interaction.
@@ -162,28 +168,31 @@ def time_analysis(data, focus, interaction, structure):
     # List of types of interaction
     interaction_types = data["type"].value_counts()
 
+    # The column of the people to count: who starts (0) or who receives (1)
+    column = "1" if str(interaction) == "1" else "0"
+    if column == "1" and "directed" in data:
+        # Undirected links reach both people: count them in both directions
+        undirected = data[(data["directed"] == False) &  # noqa: E712
+                          (data["0"] != data["1"])]
+        data = pd.concat([
+            data, undirected.rename(columns={"0": "1", "1": "0"})])
+
     # Users stats
     # Empty dictionary of DataFrames (one for each user)
     users_stats = {}
 
-    # Users maybe starting (0) or receiving (1) the interaction
     # Create a list of users
-    if interaction == 0:
-        users = data["0"].value_counts()
-    elif interaction == 1:
-        users = data["1"].value_counts()
-    else:
-        users = data["0"].value_counts()
+    users = data[column].value_counts()
 
     # Add empty DataFrame for each active user
     for i in users.index:
         users_stats[i] = pd.DataFrame(columns=list(interaction_types.index))
     # Fill each Dataframe of active users with zeroes, as the default value
     for i in data.iterrows():
-        users_stats[i[1]["0"]].loc[i[1]["start"]] = [0] * len(list(interaction_types.index))
+        users_stats[i[1][column]].loc[i[1]["start"]] = [0] * len(list(interaction_types.index))
     # Add a 1 to each timed interaction
     for i in data.iterrows():
-        users_stats[i[1]["0"]].loc[i[1]["start"], i[1]["type"]] = 1
+        users_stats[i[1][column]].loc[i[1]["start"], i[1]["type"]] = 1
 
     # Global stats
     data_list = []
