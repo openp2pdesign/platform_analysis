@@ -67,6 +67,9 @@ Links and moments are different numbers
 Dates are in UTC
     People work in different time zones. The time series and the saved GraphML file have all the dates in UTC, so that they can be compared. An action close to midnight can therefore be on another day than in the local time of the person. Dates without a time zone are read as UTC.
 
+No links
+    A network without links, for example of a repository with one commit, gives an empty time series, with the usual columns.
+
 The end of a link
     ``endopen`` is only a year, the one in which you run the analysis. It is a number, not a date.
 
@@ -237,16 +240,21 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
 
 **The network of people** follows the figure. The types of its links are the words in the figure, and also *removed*, when a person is removed from a project. To change an item is to create, edit, move or delete it, and the project itself is an item too. A reply gives two links: *replied to* and *joined the discussion after*. Without ``non_humans=True`` there are only people, and no (f).
 
-**The full network** has people, non-humans and things (the project, its items and the discussions) as nodes. The type of a link is what was done: *created*, *edited*, *moved*, *deleted*, *commented*, *invited* or *removed*. There are also *mentioned*, *replied to*, *acted because of*, and one link *about* from each discussion to its item.
+**Two links for one automatic action.** With ``non_humans=True``, what the platform does by itself often gives two links to the same person. For example, Bob deletes an activity, and the platform deletes the flow that was joined to it, which Bob had made. The platform is linked to Bob because it *changed the same item after* him, and because it *acted because of* him. Both are right, and they say different things: the first is about the history of the flow, the second about the cause. They can also go to different people: if Alice had made the flow, the first link would go to Alice and the second to Bob. So count the links of each type separately: all together, they make the platform look more active than it is.
+
+**The full network** has people, non-humans, and what they act on (the project, its items and the discussions) as nodes. The type of a link is what was done: *created*, *edited*, *moved*, *deleted*, *commented*, *invited* or *removed*. There are also *mentioned*, *replied to*, *acted because of*, and one link *about* from each discussion to its item.
 
 Nodes have a ``kind`` and a ``Label``:
 
-* The name of a node is its kind and its id, for example ``person:anna`` or ``activity:act1``, so that things of different kinds never mix.
+* The name of a node is its kind and its id, for example ``person:anna`` or ``activity:act1``, so that nodes of different kinds never mix.
 * The label of a person is the username, or the code if the file has codes. A deleted account has its id.
-* The kind of a non-human is ``system``. Its label is the name of the product and *Actor*. The file does not have the name of the product: without the option ``product``, it is the name of the platform.
-* Things only have their id, because the file has no titles.
+* Non-humans are all those who act and are not of kind ``person``: ``system`` (the platform and outside services), ``bot``, and ``thing`` (an object that acts, for example a sensor).
+* The label of the platform is the name of the product and *Actor*: *OpenMetaDesign Actor*. The name comes from the option ``product``, or from the field ``product`` of the file. Files do not have this field yet: without both, it is the name of the platform.
+* Outside services keep their own name: *Google Actor*.
+* The label of a bot or of a thing that acts is its id.
+* The project, the items and the discussions only have their id, because the file has no titles.
 
-Links have the name of who acts in ``actor``. For a non-human there is also the context, which is what made it act: *OpenMetaDesign Actor (activity deleted)*. Outside services keep their own name: *Google Actor (address changed)*.
+Links have the name of who acts in ``actor``. For a non-human there is also the context, which is what made it act: *OpenMetaDesign Actor (activity deleted)*, *Google Actor (address changed)*, *helper-1 (activity changed)*. There is no context if the file does not say the cause.
 
 Limits:
 
@@ -254,7 +262,8 @@ Limits:
 * The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` gives a warning.
 * A reply to a message that is not in the file gives no *replied to* link.
 * OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no (c).
-* The time series functions need at least one link.
+* OpenMetaPlatform does not have bots or things that act yet. The code for them was tested with invented lists.
+* A mention is always read as the mention of a person, because the file only gives an id.
 
 
 YouTube, GitLab and BitBucket
