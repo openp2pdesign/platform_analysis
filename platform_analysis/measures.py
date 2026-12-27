@@ -221,3 +221,22 @@ def communities(both, resolution):
     groups.sort(key=lambda group: (-len(group), group[0]))
     return {person: number for number, group in enumerate(groups, start=1)
             for person in group}
+
+
+def similarity(both):
+    """
+    The similarity of Jaccard for each pair of people, without direction: how
+    many people both have a link with, divided by how many at least one of them
+    has a link with. Only the pairs above 0.
+    """
+
+    matrix = adjacency(both)
+    degree = matrix.sum(axis=1).tolist()
+    # In common, for each pair once: only above the diagonal
+    common = sparse.triu(matrix @ matrix, k=1, format="csr")
+    common.sort_indices()
+    common = common.tocoo()
+    return [(first, second, rounded(
+        number / (degree[first] + degree[second] - number)))
+        for first, second, number in zip(
+            common.row.tolist(), common.col.tolist(), common.data.tolist())]
