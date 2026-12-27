@@ -14,9 +14,6 @@ from github import Auth, Github
 import networkx as nx
 from . import git
 import datetime
-from time import sleep
-
-from ratelimit import limits, sleep_and_retry
 
 
 # Global variables
@@ -229,8 +226,6 @@ def github_analysis(repository, username, userlogin, token, path):
     return global_graph
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def fork_analysis(repository, graph):
     """
     Analyse the forks of a repository.
@@ -277,8 +272,6 @@ def fork_analysis(repository, graph):
     return local_graph
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def pull_requests_analysis(repository, graph):
     """
     Analyse the discussion of pull requests of a repository.
@@ -427,8 +420,6 @@ def pull_requests_analysis(repository, graph):
     return local_graph
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def issue_analysis(issue, graph):
     """
     Analyse the discussion of a single issue.
@@ -504,8 +495,6 @@ def issue_analysis(issue, graph):
     return local_graph
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def comments_analysis(discussion, graph, comment_type):
     """
     Analyse the discussion of a GitHub discussion.
@@ -562,8 +551,6 @@ def comments_analysis(discussion, graph, comment_type):
     return local_graph
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def get_users(element, user_type, graph):
     """
     Add an account to the graph, or mark an account that is already there,
@@ -647,7 +634,6 @@ def repo_analysis(repository, path, graph):
     commits = repository.get_commits()
     for i in commits:
         # TODO Too many commits, slow down
-        sleep(10)
         if i is not None:
             commit = {
                 "@node": check_none(i.sha),
