@@ -202,16 +202,18 @@ def time_analysis(data, focus, interaction, structure):
 
 def type_stats(data, focus):
     """
-    Return a DataFrame or a dict of DataFrames for global type stats.
-    Helper function for speeding up analysis.
+    Return the totals of a result of time_analysis: one for each type of
+    interaction, or only one number if they are combined.
+
+    With focus="user", return a dict with the totals of each user. The data
+    must be a result of time_analysis with focus="user".
     """
 
     if focus.lower() == "global":
         return data.sum(axis=0)
     elif focus.lower() == "user":
-        users_stats = {}
-        for i in data:
-            users_stats[i] = data[i].sum(axis=0)
+        users = data.index.get_level_values("users").unique()
+        return {user: data.loc[user].sum(axis=0) for user in users}
     else:
         return data.sum(axis=0)
 
