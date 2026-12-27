@@ -125,12 +125,33 @@ def github_login(username, token):
     return results
 
 
+def join_mentioned_names(graph):
+    """
+    Join a person known only from mentions, for example as @bob, with the
+    same person found later in the project as Bob.
+    """
+
+    def only_mentioned(name):
+        links = [d.get("type") for u, v, d in graph.in_edges(name, data=True)]
+        return (graph.out_degree(name) == 0 and len(links) > 0 and
+                set(links) == {"comment mention"})
+
+    mentioned = {name for name in graph if only_mentioned(name)}
+    found = {str(name).lower(): name for name in graph
+             if name not in mentioned}
+    names = {name: found[name.lower()] for name in mentioned
+             if name.lower() in found}
+    nx.relabel_nodes(graph, names, copy=False)
+
+
 def clean_graph(graph):
     """
     Check the missing attributes of every node, and add a "No" when it is not
     present. With this you can, for example, use the attribute for graph
     partitioning in Gephi
     """
+
+    join_mentioned_names(graph)
 
     for i in graph.nodes():
         graph.nodes[i]["Label"] = str(i)
@@ -483,6 +504,12 @@ def comments_analysis(discussion, graph, comment_type):
     # Local graph variable
     local_graph = nx.MultiDiGraph()
 
+    # Usernames are the same in upper and lower case: in mentions, use the
+    # name of who writes in this discussion or of who is already in the graph
+    known_names = {}
+    for name in [f["author"]["#text"] for f in discussion] + list(graph):
+        known_names.setdefault(str(name).lower(), name)
+
     # Check all the comments in the commit
     for j, f in enumerate(discussion):
         # Add an edge to all the previous participants in the discussion
@@ -507,6 +534,7 @@ def comments_analysis(discussion, graph, comment_type):
             if word.lower() in mentioned:
                 continue
             mentioned.add(word.lower())
+            word = known_names.setdefault(word.lower(), word)
             edge_key += 1
             graph.add_edge(
                 f["author"]["#text"], word, key=edge_key,
