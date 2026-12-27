@@ -19,6 +19,8 @@ FORMAT = "openmeta-actions"
 VERSIONS = ["0.1"]
 VERBS = ["created", "edited", "moved", "deleted", "commented", "invited",
          "removed"]
+# Who or what can act. All the kinds except person are non-humans
+ACTORS = ["person", "bot", "system", "thing"]
 # The verbs that change an item
 CHANGES = ["created", "edited", "moved", "deleted"]
 # Outside services: their name, and what an edit means for them. The place of
@@ -98,15 +100,15 @@ def check_action(action, where):
             where, action.get("verb"), ", ".join(VERBS)))
 
     check_thing(action.get("actor"), "actor", where)
-    if action["actor"]["kind"] not in ("person", "system"):
-        raise ValueError("%s: the actor is a %r, not a person or system" % (
-            where, action["actor"]["kind"]))
+    if action["actor"]["kind"] not in ACTORS:
+        raise ValueError("%s: the kind of the actor %r is not one of %s" % (
+            where, action["actor"]["kind"], ", ".join(ACTORS)))
 
     check_thing(action.get("object"), "object", where)
     if action.get("about") is not None:
         check_thing(action["about"], "about", where)
     for key in ("object", "about"):
-        # It would have the same id as the non-human that acts
+        # It would mix with the platform and the outside services
         if (action.get(key) or {}).get("kind") == "system":
             raise ValueError("%s: the kind of %s cannot be system" % (
                 where, key))
@@ -156,7 +158,7 @@ class Names:
         self.product = product or data.get("source") or "Platform"
 
     def of(self, thing):
-        """The name of a node. Things only have their id."""
+        """The name of a node. Bots and things only have their id."""
         if thing["kind"] == "person":
             return self.people.get(thing["id"]) or thing["id"]
         if thing["kind"] != "system":
@@ -176,9 +178,10 @@ class Names:
         """
         actor = action["actor"]
         cause = self.actions.get(action.get("causedBy"))
-        if actor["kind"] != "system" or cause is None:
+        if actor["kind"] == "person" or cause is None:
             return self.of(actor)
-        if cause["verb"] == "edited" and actor["id"] in SERVICES:
+        if (cause["verb"] == "edited" and actor["kind"] == "system" and
+                actor["id"] in SERVICES):
             context = SERVICES[actor["id"]][1]
         else:
             verb = "changed" if cause["verb"] == "edited" else cause["verb"]
@@ -227,9 +230,10 @@ def people_network(data, non_humans=False, product=None):
     - invited, removed
     - acted because of (only with non_humans=True)
 
-    Only people are in the network, unless non_humans is True. The product is
-    the name of the app, for the names of its non-humans: "OpenMetaDesign"
-    gives "OpenMetaDesign Actor".
+    Only people are in the network, unless non_humans is True: then there are
+    also bots, things that act, the platform and outside services. The product
+    is the name of the app, for the name of its platform: "OpenMetaDesign"
+    gives "OpenMetaDesign Actor". Bots and things have their own id as name.
     """
 
     graph = nx.MultiDiGraph()
@@ -253,7 +257,8 @@ def people_network(data, non_humans=False, product=None):
             for previous in history:
                 add_link(graph, actor, previous, link_type, action, names)
             history.append(actor)
-        elif thing["kind"] == "person":
+        elif thing["kind"] == "person" or (
+                non_humans and thing["kind"] in ACTORS):
             # invited, removed
             add_link(graph, actor, thing, verb, action, names)
 
@@ -285,8 +290,9 @@ def add_links_to_people(graph, action, names, non_humans):
 def full_network(data, product=None):
     """
     The network of people, non-humans and things, from a list of actions (see
-    read_openmeta_actions). Each node has its kind: person, system (a
-    non-human), project, discussion, or a kind of the product.
+    read_openmeta_actions). Each node has its kind: person, bot, thing, system
+    (the platform or an outside service), project, discussion, or a kind of
+    the product.
 
     The type of the links is the verb of each action, or: mentioned, replied
     to, acted because of, and about, from each discussion to its item. For the
