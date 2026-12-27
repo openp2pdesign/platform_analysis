@@ -4,7 +4,7 @@
 #
 # Author: Massimo Menichinelli
 # Homepage: http://www.openp2pdesign.org
-# License: LGPL v.3
+# License: LGPL-3.0-only
 #
 
 
