@@ -58,12 +58,39 @@ def test_setup_py():
     raise AssertionError("install_requires not found")
 
 
-def test_minimum_versions():
+MINIMUM = [
+    "PyGithub>=2.11.0", "networkx>=3.7", "pandas>=3.1.2",
+    "pydiscourse>=1.7.0", "python-dateutil>=4.0.0", "ratelimit>=2.2.1",
+    "twitter>=1.19.6", "xmltodict>=1.1.1"]
+
+
+def options_of_setup_py():
+    for node in ast.walk(ast.parse(read("setup.py"))):
+        if isinstance(node, ast.Call) and getattr(
+                node.func, "id", None) == "setup":
+            return {k.arg: k.value for k in node.keywords}
+
+
+def test_minimum_versions_are_the_same_everywhere():
     config = configparser.ConfigParser()
     config.read(os.path.join(ROOT, "setup.cfg"))
-    # The first versions that work with numpy 2
-    for minimum in ("pandas>=2.2.2", "networkx>=3.2"):
-        assert minimum in read("requirements.txt").splitlines()
-        assert minimum in config["options"]["install_requires"].split()
-    assert config["options"]["python_requires"] == ">=3.9"
-    assert "python_requires='>=3.9'" in read("setup.py")
+    options = options_of_setup_py()
+    assert sorted(read("requirements.txt").split()) == MINIMUM
+    assert sorted(config["options"]["install_requires"].split()) == MINIMUM
+    assert sorted(ast.literal_eval(options["install_requires"])) == MINIMUM
+    assert config["options"]["python_requires"] == ">=3.12"
+    assert ast.literal_eval(options["python_requires"]) == ">=3.12"
+    assert read("requirements-dev.txt").split() == ["pytest>=9.2.0"]
+
+
+def test_no_outdated_packaging_options():
+    config = configparser.ConfigParser()
+    config.read(os.path.join(ROOT, "setup.cfg"))
+    assert "wheel" not in config
+    assert "bdist_wheel" not in config
+    assert "metadata" not in config
+    assert "distutils" not in read("setup.py")
+    # The README is the description of the package
+    options = options_of_setup_py()
+    assert options["long_description"].id == "long_description"
+    assert options["long_description_content_type"].value == "text/markdown"

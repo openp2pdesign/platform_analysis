@@ -17,7 +17,7 @@ def text(author, body, number, **more):
 
 def analyse(title, body, comments=()):
     issue = text(
-        "Alice", body, 1, title=title, assignee=None,
+        "Alice", body, 1, title=title, assignee=None, assignees=[],
         get_comments=lambda: [
             text(author, words, n)
             for n, (author, words) in enumerate(comments, start=2)])

@@ -10,6 +10,9 @@ from dateutil.parser import parse
 from platform_analysis import sna
 from platform_analysis.git import git_repo_analysis
 
+# Deprecated parts of pandas are errors here
+pytestmark = pytest.mark.filterwarnings("error::DeprecationWarning")
+
 
 def commit(author, date, node):
     return {"@node": node, "date": date, "msg": node,
