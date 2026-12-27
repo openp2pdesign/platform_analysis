@@ -73,6 +73,8 @@ Time:
 
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
+- The configuration of Read the Docs, `.readthedocs.yaml`.
+- The README is the page of the library on PyPI, with its images and links.
 - This changelog.
 
 ## 0.31 and earlier
