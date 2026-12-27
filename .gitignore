@@ -70,3 +70,4 @@ target/
 # Various
 parser_table.py
 *.json
+!tests/data/*.json

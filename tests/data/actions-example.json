@@ -1,0 +1,19 @@
+{
+  "format": "openmeta-actions", "formatVersion": "0.1", "source": "OpenMetaPlatform", "project": "garden",
+  "generatedAt": "2026-03-07T00:00:00Z", "pseudonyms": false,
+  "people": [{"id": "anna", "username": "anna"}, {"id": "ben", "username": "ben"}, {"id": "carla", "username": "carla"}],
+  "actions": [
+    {"id": "a01", "date": "2026-03-02T09:00:00Z", "project": "garden", "actor": {"kind": "person", "id": "anna"}, "verb": "created", "object": {"kind": "project", "id": "garden"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a02", "date": "2026-03-02T09:05:00Z", "project": "garden", "actor": {"kind": "person", "id": "anna"}, "verb": "invited", "object": {"kind": "person", "id": "ben"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a03", "date": "2026-03-02T09:06:00Z", "project": "garden", "actor": {"kind": "person", "id": "anna"}, "verb": "invited", "object": {"kind": "person", "id": "carla"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a04", "date": "2026-03-02T09:20:00Z", "project": "garden", "actor": {"kind": "person", "id": "anna"}, "verb": "created", "object": {"kind": "activity", "id": "act1"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a05", "date": "2026-03-03T10:00:00Z", "project": "garden", "actor": {"kind": "person", "id": "ben"}, "verb": "created", "object": {"kind": "activity", "id": "act2"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a06", "date": "2026-03-03T10:10:00Z", "project": "garden", "actor": {"kind": "person", "id": "ben"}, "verb": "created", "object": {"kind": "flow", "id": "flo1"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a07", "date": "2026-03-04T15:30:00Z", "project": "garden", "actor": {"kind": "person", "id": "carla"}, "verb": "edited", "object": {"kind": "activity", "id": "act1"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null, "fields": ["title"], "saves": 3},
+    {"id": "a08", "date": "2026-03-04T16:00:00Z", "project": "garden", "actor": {"kind": "person", "id": "anna"}, "verb": "commented", "object": {"kind": "discussion", "id": "dis1"}, "about": {"kind": "activity", "id": "act1"}, "replyTo": null, "mentions": ["ben"], "causedBy": null},
+    {"id": "a09", "date": "2026-03-04T16:20:00Z", "project": "garden", "actor": {"kind": "person", "id": "ben"}, "verb": "commented", "object": {"kind": "discussion", "id": "dis1"}, "about": {"kind": "activity", "id": "act1"}, "replyTo": "a08", "mentions": [], "causedBy": null},
+    {"id": "a10", "date": "2026-03-05T08:45:00Z", "project": "garden", "actor": {"kind": "person", "id": "carla"}, "verb": "commented", "object": {"kind": "discussion", "id": "dis1"}, "about": {"kind": "activity", "id": "act1"}, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a11", "date": "2026-03-06T11:00:00Z", "project": "garden", "actor": {"kind": "person", "id": "ben"}, "verb": "deleted", "object": {"kind": "activity", "id": "act2"}, "about": null, "replyTo": null, "mentions": [], "causedBy": null},
+    {"id": "a12", "date": "2026-03-06T11:00:00Z", "project": "garden", "actor": {"kind": "system", "id": "platform"}, "verb": "deleted", "object": {"kind": "flow", "id": "flo1"}, "about": null, "replyTo": null, "mentions": [], "causedBy": "a11"}
+  ]
+}

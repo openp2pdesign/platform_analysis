@@ -15,7 +15,7 @@ MODULES = {"PyGithub": "github", "python-dateutil": "dateutil"}
 STANDARD = {
     "collections", "datetime", "email", "io", "json", "mailbox", "os", "re",
     "shutil", "string", "subprocess", "sys", "time", "unicodedata", "urllib",
-    "uuid"}
+    "uuid", "warnings"}
 
 
 def read(name):
