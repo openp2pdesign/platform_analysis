@@ -26,7 +26,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - Discussions and mentions.
    * - GitHub pull requests
      - Partly
-     - Forks, pull requests and merges work. Bots and checks are planned.
+     - Forks, pull requests and merges work. Non-humans and checks are planned.
    * - Mercurial
      - Partly
      - Only reads the history. There are no links yet.
@@ -121,15 +121,17 @@ GitHub pull requests
 ---------------------------------------------
 
 .. image:: images/model/github-pull-requests.svg
-   :alt: A repository by Alice, a fork and a pull request by Bob, a merge by Carol, a pull request by a bot and a failed check.
+   :alt: A repository by Alice, a fork and a pull request by Bob, a merge by Carol, and a pull request and a failed check by two GitHub Actors, which are not people.
 
-**Rule.** (a) Who forks a repository is linked to its owner. (b) Who opens a pull request is linked to the owner. (c) Who merges a pull request is linked to its author. (d) An automatic check that fails is linked to the author of the pull request it stops. Bots and checks act, but they are not people.
+**Rule.** (a) Who forks a repository is linked to its owner. (b) Who opens a pull request is linked to the owner. (c) Who merges a pull request is linked to its author. (d) A check that reports a failure is linked to the author of the pull request. A failed check does not always stop the pull request.
+
+Some of those who act are not people, for example a program that updates packages, or an automatic check. The figure calls them *GitHub Actor*, with their context: *GitHub Actor (package update)*, *GitHub Actor (pull request)*.
 
 **Today: partly.**
 
 * (a), (b) and (c) work.
 * (d) is planned: the code does not read checks.
-* Bots are planned: today a bot that opens a pull request is counted like a person, with nothing that marks it as a bot.
+* GitHub Actors are planned: today a program that opens a pull request is counted like a person, with its username on GitHub and nothing that marks it as a non-human.
 
 The code also adds a link from the owner to the person a pull request is assigned to, and uses the two rules for issues in the comments on the code of a pull request. GitHub lists pull requests among the issues too, so their general comments are counted as issue comments.
 

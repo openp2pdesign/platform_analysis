@@ -88,7 +88,9 @@ def figure(name, title, rows, links, legend):
         for p, (_, n) in enumerate(order):
             port_y[row, n] = (place[row][2] - 6 +
                               (p - (len(order) - 1) / 2) * 11)
-    start = X_NAME + max(width(r[2]) + (0 if r[3] else 14) for r in rows) + 12
+    # Each link starts and ends beside the name, and bends after the longest one
+    beside = [X_NAME + width(r[2]) + (0 if r[3] else 14) + 10 for r in rows]
+    start = max(beside) + 2
     lanes, furthest = [], start
     for n, (a, b, colour, letter) in enumerate(right):
         lane = 0
@@ -99,9 +101,10 @@ def figure(name, title, rows, links, legend):
         y1, y2 = port_y[a, n], port_y[b, n]
         reach = 44 + lane * 52
         bend = reach / 0.75
-        path = (f"M{start:.1f},{y1:.1f} h10 c{bend:.1f},0 {bend:.1f},"
-                f"{y2 - y1:.1f} 0,{y2 - y1:.1f} h-6")
-        out.append(arrow(path, (start, y2), "left", colour))
+        path = (f"M{beside[a]:.1f},{y1:.1f} H{start + 10:.1f} "
+                f"c{bend:.1f},0 {bend:.1f},{y2 - y1:.1f} 0,{y2 - y1:.1f} "
+                f"H{beside[b] + 4:.1f}")
+        out.append(arrow(path, (beside[b], y2), "left", colour))
         if letter:
             # Beside the curve, a little lower in the outer lanes
             out.append(text(start + 10 + reach + 5, (y1 + y2) / 2 + 5,
@@ -214,14 +217,15 @@ figure(
      ("Fork", grey("Copy of the repository"), "Bob", True),
      ("Pull request 01", grey("Lorem ipsum dolor"), "Bob", True),
      ("Merge", grey("Pull request 01"), "Carol", True),
-     ("Pull request 02", grey("Update a package"), "Bot", False),
-     ("Check", grey("Failed on pull request 02"), "Test", False)],
+     ("Pull request 02", grey("Update a package"),
+      "GitHub Actor (package update)", False),
+     ("Check", grey("Failed on pull request 02"), "GitHub Actor (pull request)", False)],
     [(1, 0, JOINED, "a"), (2, 0, MENTION, "b"), (3, 2, REPLY, "c"),
      (4, 0, MENTION, "b"), (5, 4, OTHER, "d")],
     [("a", JOINED, "forked the repository of"),
      ("b", MENTION, "opened a pull request to"),
      ("c", REPLY, "merged the pull request of"),
-     ("d", OTHER, "stopped the pull request of"), NON_HUMAN])
+     ("d", OTHER, "reported a failed check on the pull request of"), NON_HUMAN])
 
 # --- Discussions with replies
 figure(
@@ -268,7 +272,8 @@ figure(
       [[("Lorem ipsum ", GREY), ("@Bob", PINK)]], "Alice", True),
      ("Message 02", grey("Reply to message 01"), "Bob", True),
      ("Activity 02", grey("Deleted"), "Bob", True),
-     ("Flow 01", grey("Deleted with activity 02"), "Platform", False)],
+     ("Flow 01", grey("Deleted with activity 02"),
+      "OpenMetaDesign Actor (activity deleted)", False)],
     [(0, "Bob", GREEN, "d"), (2, 1, BLUE, "e"), (3, "@Bob", MENTION, "b"),
      (4, 3, REPLY, "c"), (4, 3, JOINED, "a"), (6, 5, OTHER, "f")],
     [("a", JOINED, "joined the discussion after"), ("b", MENTION, "mentioned"),
