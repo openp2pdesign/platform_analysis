@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 749 747" width="749" height="747" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Answered, in OpenMetaDesign</title><rect width="749" height="747" fill="#ffffff"/>
+<path d="M348.3,130.0 H664.9 c58.7,0 58.7,-76.0 0,-76.0 H349.2" fill="none" stroke="#37abc8" stroke-width="2"/><path d="M345.2,54.0 L354.2,58.6 L354.2,49.4 z" fill="#37abc8"/>
+<text x="713.9" y="97.0" font-size="16" fill="#000000">(c)</text>
+<path d="M337.9,346.0 H664.9 c58.7,0 58.7,-128.0 0,-128.0 H349.2" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M345.2,218.0 L354.2,222.6 L354.2,213.4 z" fill="#8b63b5"/>
+<text x="713.9" y="287.0" font-size="16" fill="#000000">(a)</text>
+<path d="M652.9,574.0 H664.9 c58.7,0 58.7,-76.0 0,-76.0 H341.9" fill="none" stroke="#5f6b76" stroke-width="2"/><path d="M337.9,498.0 L346.9,502.6 L346.9,493.4 z" fill="#5f6b76"/>
+<text x="713.9" y="541.0" font-size="16" fill="#000000">(d)</text>
+<text x="20.0" y="34.0" font-size="20" fill="#000000">Activity 01</text>
+<text x="20.0" y="58.0" font-size="20" fill="#999999">Created</text>
+<path d="M262,27 q9,0 9,9 V46.0 q0,8 8,8 q-8,0 -8,8 V72.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="60.0" font-size="20" fill="#44aa00">Alice</text>
+<text x="20.0" y="110.0" font-size="20" fill="#000000">Activity 01</text>
+<text x="20.0" y="134.0" font-size="20" fill="#999999">Edited</text>
+<path d="M262,103 q9,0 9,9 V122.0 q0,8 8,8 q-8,0 -8,8 V148.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="136.0" font-size="20" fill="#37abc8">Carol</text>
+<text x="20.0" y="186.0" font-size="20" fill="#000000">Message 01</text>
+<text x="20.0" y="210.0" font-size="20" fill="#999999">About activity 01</text>
+<text x="20.0" y="234.0" font-size="20" fill="#999999">Lorem ipsum </text>
+<text x="130.3" y="234.0" font-size="20" fill="#ff8080">@Bob</text>
+<path d="M262,189.0 q9,0 9,9 V210.0 q0,8 8,8 q-8,0 -8,8 V238.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="224.0" font-size="20" fill="#44aa00">Alice</text>
+<path d="M315.6,232.0 V256.0 C315.6,288.0 155.2,288.0 155.2,256.0 V248.0" fill="none" stroke="#e3842c" stroke-width="2"/><path d="M155.2,241.0 L159.8,250.0 L150.6,250.0 z" fill="#e3842c"/>
+<text x="226.4" y="296.0" font-size="16" fill="#000000">(b)</text>
+<text x="20.0" y="326.0" font-size="20" fill="#000000">Message 02</text>
+<text x="20.0" y="350.0" font-size="20" fill="#999999">Reply to message 01</text>
+<path d="M262,319 q9,0 9,9 V338.0 q0,8 8,8 q-8,0 -8,8 V364.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="352.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="402.0" font-size="20" fill="#000000">Message 03</text>
+<text x="20.0" y="426.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
+<path d="M262,395 q9,0 9,9 V414.0 q0,8 8,8 q-8,0 -8,8 V440.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="428.0" font-size="20" fill="#37abc8">Carol</text>
+<text x="20.0" y="478.0" font-size="20" fill="#000000">Activity 02</text>
+<text x="20.0" y="502.0" font-size="20" fill="#999999">Deleted</text>
+<path d="M262,471 q9,0 9,9 V490.0 q0,8 8,8 q-8,0 -8,8 V516.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="504.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="554.0" font-size="20" fill="#000000">Flow 01</text>
+<text x="20.0" y="578.0" font-size="20" fill="#999999">Deleted with activity 02</text>
+<path d="M262,547 q9,0 9,9 V566.0 q0,8 8,8 q-8,0 -8,8 V592.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<rect x="296" y="560.0" width="346.9" height="28" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="303.0" y="580.0" font-size="20" fill="#000000">OpenMetaDesign Actor (activity deleted)</text>
+<path d="M20,627 h20" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M48.0,627.0 L39.0,622.4 L39.0,631.6 z" fill="#8b63b5"/>
+<text x="58.0" y="632.0" font-size="16" fill="#000000">(a) replied to</text>
+<path d="M20,650 h20" fill="none" stroke="#e3842c" stroke-width="2"/><path d="M48.0,650.0 L39.0,645.4 L39.0,654.6 z" fill="#e3842c"/>
+<text x="58.0" y="655.0" font-size="16" fill="#000000">(b) mentioned</text>
+<path d="M20,673 h20" fill="none" stroke="#37abc8" stroke-width="2"/><path d="M48.0,673.0 L39.0,668.4 L39.0,677.6 z" fill="#37abc8"/>
+<text x="58.0" y="678.0" font-size="16" fill="#000000">(c) changed the same item after</text>
+<path d="M20,696 h20" fill="none" stroke="#5f6b76" stroke-width="2"/><path d="M48.0,696.0 L39.0,691.4 L39.0,700.6 z" fill="#5f6b76"/>
+<text x="58.0" y="701.0" font-size="16" fill="#000000">(d) acted because of</text>
+<rect x="20" y="711" width="26" height="16" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="58.0" y="724.0" font-size="16" fill="#000000">acts, and is not a person</text>
+</svg>

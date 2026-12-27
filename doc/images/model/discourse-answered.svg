@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 548 445" width="548" height="445" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Interactions in a Discourse topic</title><rect width="548" height="445" fill="#ffffff"/>
-<path d="M337.9,155.0 H360.3 c58.7,0 58.7,-78.0 0,-78.0 H349.2" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M345.2,77.0 L354.2,81.6 L354.2,72.4 z" fill="#8b63b5"/>
-<text x="409.3" y="121.0" font-size="16" fill="#000000">(c)</text>
-<path d="M337.9,166.0 H360.3 c128.0,0 128.0,-100.0 0,-100.0 H349.2" fill="none" stroke="#ffc761" stroke-width="2"/><path d="M345.2,66.0 L354.2,70.6 L354.2,61.4 z" fill="#ffc761"/>
-<text x="461.3" y="121.0" font-size="16" fill="#000000">(a)</text>
-<path d="M348.3,260.5 H360.3 c58.7,0 58.7,-83.5 0,-83.5 H341.9" fill="none" stroke="#ffc761" stroke-width="2"/><path d="M337.9,177.0 L346.9,181.6 L346.9,172.4 z" fill="#ffc761"/>
-<text x="409.3" y="223.8" font-size="16" fill="#000000">(a)</text>
-<path d="M348.3,271.5 H360.3 c197.3,0 197.3,-216.5 0,-216.5 H349.2" fill="none" stroke="#ffc761" stroke-width="2"/><path d="M345.2,55.0 L354.2,59.6 L354.2,50.4 z" fill="#ffc761"/>
-<text x="513.3" y="168.2" font-size="16" fill="#000000">(a)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 444 422" width="444" height="422" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Answered, in a Discourse topic</title><rect width="444" height="422" fill="#ffffff"/>
+<path d="M337.9,166.0 H360.3 c58.7,0 58.7,-100.0 0,-100.0 H349.2" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M345.2,66.0 L354.2,70.6 L354.2,61.4 z" fill="#8b63b5"/>
+<text x="409.3" y="121.0" font-size="16" fill="#000000">(a)</text>
 <text x="20.0" y="34.0" font-size="20" fill="#000000">Post 01</text>
 <text x="20.0" y="58.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
 <text x="20.0" y="82.0" font-size="20" fill="#999999">sit amet, consectetur</text>
@@ -25,10 +19,8 @@
 <text x="296.0" y="272.0" font-size="20" fill="#37abc8">Carol</text>
 <path d="M317.2,280.0 V304.0 C317.2,336.0 115.3,336.0 115.3,304.0 V296.0" fill="none" stroke="#e3842c" stroke-width="2"/><path d="M115.3,289.0 L119.9,298.0 L110.7,298.0 z" fill="#e3842c"/>
 <text x="207.2" y="344.0" font-size="16" fill="#000000">(b)</text>
-<path d="M20,371 h20" fill="none" stroke="#ffc761" stroke-width="2"/><path d="M48.0,371.0 L39.0,366.4 L39.0,375.6 z" fill="#ffc761"/>
-<text x="58.0" y="376.0" font-size="16" fill="#000000">(a) joined the discussion after</text>
+<path d="M20,371 h20" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M48.0,371.0 L39.0,366.4 L39.0,375.6 z" fill="#8b63b5"/>
+<text x="58.0" y="376.0" font-size="16" fill="#000000">(a) replied to</text>
 <path d="M20,394 h20" fill="none" stroke="#e3842c" stroke-width="2"/><path d="M48.0,394.0 L39.0,389.4 L39.0,398.6 z" fill="#e3842c"/>
 <text x="58.0" y="399.0" font-size="16" fill="#000000">(b) mentioned</text>
-<path d="M20,417 h20" fill="none" stroke="#8b63b5" stroke-width="2"/><path d="M48.0,417.0 L39.0,412.4 L39.0,421.6 z" fill="#8b63b5"/>
-<text x="58.0" y="422.0" font-size="16" fill="#000000">(c) replied to</text>
 </svg>

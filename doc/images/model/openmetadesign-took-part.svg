@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 801 684" width="801" height="684" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Took part together, in OpenMetaDesign</title><rect width="801" height="684" fill="#ffffff"/>
+<path d="M348.3,130.0 H664.9 c58.7,0 58.7,-76.0 0,-76.0 H345.2" fill="none" stroke="#37abc8" stroke-width="2"/>
+<text x="713.9" y="97.0" font-size="16" fill="#000000">(b)</text>
+<path d="M337.9,300.5 H664.9 c58.7,0 58.7,-77.0 0,-77.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="713.9" y="267.0" font-size="16" fill="#000000">(a)</text>
+<path d="M348.3,376.5 H664.9 c58.7,0 58.7,-65.0 0,-65.0 H337.9" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="713.9" y="349.0" font-size="16" fill="#000000">(a)</text>
+<path d="M652.9,534.0 H664.9 c58.7,0 58.7,-76.0 0,-76.0 H337.9" fill="none" stroke="#5f6b76" stroke-width="2"/>
+<text x="713.9" y="501.0" font-size="16" fill="#000000">(c)</text>
+<path d="M348.3,387.5 H664.9 c128.0,0 128.0,-175.0 0,-175.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="765.9" y="305.0" font-size="16" fill="#000000">(a)</text>
+<text x="20.0" y="34.0" font-size="20" fill="#000000">Activity 01</text>
+<text x="20.0" y="58.0" font-size="20" fill="#999999">Created</text>
+<path d="M262,27 q9,0 9,9 V46.0 q0,8 8,8 q-8,0 -8,8 V72.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="60.0" font-size="20" fill="#44aa00">Alice</text>
+<text x="20.0" y="110.0" font-size="20" fill="#000000">Activity 01</text>
+<text x="20.0" y="134.0" font-size="20" fill="#999999">Edited</text>
+<path d="M262,103 q9,0 9,9 V122.0 q0,8 8,8 q-8,0 -8,8 V148.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="136.0" font-size="20" fill="#37abc8">Carol</text>
+<text x="20.0" y="186.0" font-size="20" fill="#000000">Message 01</text>
+<text x="20.0" y="210.0" font-size="20" fill="#999999">About activity 01</text>
+<text x="20.0" y="234.0" font-size="20" fill="#999999">Lorem ipsum </text>
+<text x="130.3" y="234.0" font-size="20" fill="#ff8080">@Bob</text>
+<path d="M262,189.0 q9,0 9,9 V210.0 q0,8 8,8 q-8,0 -8,8 V238.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="224.0" font-size="20" fill="#44aa00">Alice</text>
+<text x="20.0" y="286.0" font-size="20" fill="#000000">Message 02</text>
+<text x="20.0" y="310.0" font-size="20" fill="#999999">Reply to message 01</text>
+<path d="M262,279 q9,0 9,9 V298.0 q0,8 8,8 q-8,0 -8,8 V324.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="312.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="362.0" font-size="20" fill="#000000">Message 03</text>
+<text x="20.0" y="386.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
+<path d="M262,355 q9,0 9,9 V374.0 q0,8 8,8 q-8,0 -8,8 V400.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="388.0" font-size="20" fill="#37abc8">Carol</text>
+<text x="20.0" y="438.0" font-size="20" fill="#000000">Activity 02</text>
+<text x="20.0" y="462.0" font-size="20" fill="#999999">Deleted</text>
+<path d="M262,431 q9,0 9,9 V450.0 q0,8 8,8 q-8,0 -8,8 V476.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="464.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="514.0" font-size="20" fill="#000000">Flow 01</text>
+<text x="20.0" y="538.0" font-size="20" fill="#999999">Deleted with activity 02</text>
+<path d="M262,507 q9,0 9,9 V526.0 q0,8 8,8 q-8,0 -8,8 V552.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<rect x="296" y="520.0" width="346.9" height="28" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="303.0" y="540.0" font-size="20" fill="#000000">OpenMetaDesign Actor (activity deleted)</text>
+<path d="M20,587 h28" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="58.0" y="592.0" font-size="16" fill="#000000">(a) took part in the same discussion</text>
+<path d="M20,610 h28" fill="none" stroke="#37abc8" stroke-width="2"/>
+<text x="58.0" y="615.0" font-size="16" fill="#000000">(b) changed the same item</text>
+<path d="M20,633 h28" fill="none" stroke="#5f6b76" stroke-width="2"/>
+<text x="58.0" y="638.0" font-size="16" fill="#000000">(c) acted because of</text>
+<rect x="20" y="648" width="26" height="16" fill="none" stroke="#000000" stroke-width="1.5"/>
+<text x="58.0" y="661.0" font-size="16" fill="#000000">acts, and is not a person</text>
+</svg>

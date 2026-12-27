@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 383" width="496" height="383" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Took part together, in a Mailman mailing list</title><rect width="496" height="383" fill="#ffffff"/>
+<path d="M337.9,160.5 H360.3 c58.7,0 58.7,-89.0 0,-89.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<path d="M348.3,272.5 H360.3 c58.7,0 58.7,-101.0 0,-101.0 H337.9" fill="none" stroke="#ffc761" stroke-width="2"/>
+<path d="M348.3,283.5 H360.3 c128.0,0 128.0,-223.0 0,-223.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="20.0" y="34.0" font-size="20" fill="#000000">Email 01</text>
+<text x="20.0" y="58.0" font-size="20" fill="#999999">Subject: Lorem ipsum</text>
+<text x="20.0" y="82.0" font-size="20" fill="#999999">To: the list</text>
+<path d="M262,37.0 q9,0 9,9 V58.0 q0,8 8,8 q-8,0 -8,8 V86.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="72.0" font-size="20" fill="#44aa00">Alice</text>
+<text x="20.0" y="134.0" font-size="20" fill="#000000">Email 02</text>
+<text x="20.0" y="158.0" font-size="20" fill="#999999">Re: Lorem ipsum</text>
+<text x="20.0" y="182.0" font-size="20" fill="#999999">In reply to email 01</text>
+<path d="M262,137.0 q9,0 9,9 V158.0 q0,8 8,8 q-8,0 -8,8 V186.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="172.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="234.0" font-size="20" fill="#000000">Email 03</text>
+<text x="20.0" y="258.0" font-size="20" fill="#999999">Re: Lorem ipsum</text>
+<text x="20.0" y="282.0" font-size="20" fill="#999999">In reply to email 02</text>
+<text x="20.0" y="306.0" font-size="20" fill="#999999">Cc: </text>
+<text x="49.0" y="306.0" font-size="20" fill="#44aa00">Alice</text>
+<path d="M262,237.0 q9,0 9,9 V270.0 q0,8 8,8 q-8,0 -8,8 V310.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="284.0" font-size="20" fill="#37abc8">Carol</text>
+<path d="M20,355 h28" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="58.0" y="360.0" font-size="16" fill="#000000">took part in the same discussion</text>
+</svg>

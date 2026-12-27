@@ -3,7 +3,7 @@ How interactions are counted
 
 *platform_analysis* turns what people do on a platform into a network. Each person is a node. Each interaction is a link, from the person who acts to the person who is reached.
 
-This page has one section for each platform, with a figure, the rule in words, and what the code does today.
+This page has one section for each platform, with one or two figures, the rule in words, and what the code does today. Discourse, Mailman and OpenMetaDesign have two figures, one for each of the `Two networks of people`_.
 
 **The figures show the model, not the code.** For some platforms the code does not follow the whole figure yet, and for others there is no code yet. Each section says so, with one of these words:
 
@@ -35,7 +35,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - Only reads the history. There are no links yet.
    * - Discourse
      - Partly
-     - The rule works for one topic. Reading a whole site does not work.
+     - One topic works, but with an older rule: only one network. Reading a whole site does not work.
    * - Mailman
      - Planned
      - There is old code, but it does not run on Python 3.
@@ -44,7 +44,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - The network of followers is there, but it needs an old version of the Twitter API.
    * - OpenMetaDesign
      - Works
-     - Reads the list of actions that the platform gives for a project. The figure shows an older rule.
+     - Reads the list of actions that the platform gives for a project.
 
 The code for Git, GitHub and OpenMetaDesign has automatic tests with small invented data. The rules for Git and GitHub come from Menichinelli (2017), see :doc:`research`.
 
@@ -271,14 +271,23 @@ Subversion
 Discourse
 ---------------------------------------------
 
-.. image:: images/model/discourse.svg
-   :alt: Three posts by Alice, Bob and Carol, with links for replies, earlier participants and mentions.
+**Answered**, directed:
 
-**Rule.** (a) Each person who writes is linked to the author of every earlier post in the topic. (b) Who mentions a person is linked to that person. (c) Who replies to a post is linked to its author. One post can give more than one link to the same person.
+.. image:: images/model/discourse-answered.svg
+   :alt: Three posts by Alice, Bob and Carol. Bob replies to Alice, and Carol mentions Bob.
+
+**Rule.** (a) Who replies to a post is linked to its author. (b) Who mentions a person is linked to that person.
+
+**Took part together**, undirected:
+
+.. image:: images/model/discourse-took-part.svg
+   :alt: The same three posts. Alice, Bob and Carol are all linked to each other, without direction.
+
+**Rule.** Each person who writes is linked to everybody who wrote before in the same topic.
 
 **Today: partly.**
 
-* ``discourse.discourse_topic_discussion_analysis`` follows (a), (b) and (c) for one topic, if you already have its posts.
+* The code does not make the two networks yet. ``discourse.discourse_topic_discussion_analysis`` puts everything in one directed network, for one topic, if you already have its posts: replies, mentions, and one link to the author of every earlier post.
 * ``discourse.discourse_analysis``, which reads a whole site, stops with an error with the versions of NetworkX that the library needs.
 * Also in that function, the first page of topics is skipped, and only the links of the last topic are returned.
 * There are no automatic tests.
@@ -287,12 +296,21 @@ Discourse
 Mailman
 ---------------------------------------------
 
-.. image:: images/model/mailman.svg
-   :alt: Three emails by Alice, Bob and Carol, with links for replies, earlier participants and direct recipients.
+**Answered**, directed:
 
-**Rule.** (a) Each person who writes is linked to the author of every earlier email in the discussion. (b) Who writes directly to a person (To or Cc) is linked to that person. (c) Who replies to an email is linked to its author.
+.. image:: images/model/mailman-answered.svg
+   :alt: Three emails by Alice, Bob and Carol. Bob replies to Alice, and Carol replies to Bob and writes directly to Alice.
 
-**Today: planned.** ``mailman.mailman_analysis`` was written for Python 2 and stops with an error on Python 3. Even in that code there is only (b), and the address of the list itself is counted like a person. (a) and (c) were never written.
+**Rule.** (a) Who replies to an email is linked to its author. (b) Who writes directly to a person (To or Cc) is linked to that person.
+
+**Took part together**, undirected:
+
+.. image:: images/model/mailman-took-part.svg
+   :alt: The same three emails. Alice, Bob and Carol are all linked to each other, without direction.
+
+**Rule.** Each person who writes is linked to everybody who wrote before in the same discussion.
+
+**Today: planned.** ``mailman.mailman_analysis`` was written for Python 2 and stops with an error on Python 3. Even in that code there is only (b), and the address of the list itself is counted like a person. The replies and the second network were never written.
 
 
 Twitter
@@ -313,12 +331,21 @@ Twitter
 OpenMetaDesign
 ---------------------------------------------
 
-.. image:: images/model/openmetadesign.svg
-   :alt: An invitation, activities, messages and a flow in OpenMetaDesign, with links between Alice, Bob, Carol and the platform.
+**Answered** (``answered``), directed:
 
-**The figure shows an older rule**, with only one network of people. A new figure will come later. The letters below are those of the figure.
+.. image:: images/model/openmetadesign-answered.svg
+   :alt: Activities, messages and a flow in OpenMetaDesign. Carol changes an activity after Alice, Alice mentions Bob, Bob replies to Alice, and the platform acts because of Bob. A message by Carol that answers nobody has no link.
 
-**Rule.** There are two networks of people, see `Two networks of people`_. In ``took_part``, (a) each person who writes is linked to everybody who wrote before in the discussion. In ``answered``, (b) who mentions a person is linked to that person, and (c) who replies to a message is linked to its author. In both, (e) who changes an item is linked to everybody who changed it before. (d) Who invites a person is linked to that person only in the full network. (f) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person.
+**Rule.** (a) Who replies to a message is linked to its author. (b) Who mentions a person is linked to that person. (c) Who changes an item is linked to everybody who changed it before. (d) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person.
+
+**Took part together** (``took_part``), undirected:
+
+.. image:: images/model/openmetadesign-took-part.svg
+   :alt: The same activities, messages and flow. Alice, Bob and Carol are all linked by the discussion, Alice and Carol by the activity that both changed, and the platform is linked to Bob. The links have no direction.
+
+**Rule.** (a) Each person who writes is linked to everybody who wrote before in the same discussion. (b) Who changes an item is linked to everybody who changed it before. (c) When the platform acts because of a person, it is linked to that person.
+
+In the code, the types of (a) and (b) are *joined the discussion after* and *changed the same item after*. Who invites a person is linked to that person only in the full network.
 
 **Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds the two networks of people and the full network from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
 
@@ -351,7 +378,7 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
    OpenMetaDesign Actor (activity deleted) - changed the same item after - ben
    OpenMetaDesign Actor (activity deleted) - acted because of - ben
 
-**The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. Without ``non_humans=True`` there are only people, and no (f).
+**The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. Without ``non_humans=True`` there are only people, and no *acted because of*.
 
 **Two links for one automatic action.** With ``non_humans=True``, what the platform does by itself often gives two links to the same person. For example, Bob deletes an activity, and the platform deletes the flow that was joined to it, which Bob had made. The platform is linked to Bob because it *changed the same item after* him, and because it *acted because of* him. Both are right, and they say different things: the first is about the history of the flow, the second about the cause. They can also go to different people: if Alice had made the flow, the first link would go to Alice and the second to Bob. So count the links of each type separately: all together, they make the platform look more active than it is.
 
@@ -375,7 +402,7 @@ Limits:
 * The date of an edit that was saved several times is the date of the last save.
 * The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` gives a warning.
 * A reply to a message that is not in the file gives no *replied to* link.
-* OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no (c): ``answered`` has only mentions and changes.
+* OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no *replied to*: ``answered`` has only mentions and changes.
 * OpenMetaPlatform does not have bots or things that act yet. The code for them was tested with invented lists.
 * A mention is always read as the mention of a person, because the file only gives an id.
 

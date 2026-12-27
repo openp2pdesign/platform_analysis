@@ -50,12 +50,17 @@ def arrow(path, tip, direction, colour):
             f'<path d="M{x:.1f},{y:.1f} L{a} L{b} z" fill="{colour}"/>')
 
 
-def figure(name, title, rows, links, legend):
+def plain(path, colour):
+    return f'<path d="{path}" fill="none" stroke="{colour}" stroke-width="2"/>'
+
+
+def figure(name, title, rows, links, legend, directed=True):
     """
     rows:   (title, [lines], actor, human). A line is a list of (words, colour).
     links:  (from row, to row, colour, letter), drawn on the right.
             (row, "word", colour, letter), from the actor to a word in the row.
     legend: (letter or None, colour, meaning)
+    directed: False for lines without arrowheads, between two people.
     """
     out, y = [], 34
     inside = {}
@@ -104,7 +109,11 @@ def figure(name, title, rows, links, legend):
         path = (f"M{beside[a]:.1f},{y1:.1f} H{start + 10:.1f} "
                 f"c{bend:.1f},0 {bend:.1f},{y2 - y1:.1f} 0,{y2 - y1:.1f} "
                 f"H{beside[b] + 4:.1f}")
-        out.append(arrow(path, (beside[b], y2), "left", colour))
+        if directed:
+            out.append(arrow(path, (beside[b], y2), "left", colour))
+        else:
+            out.append(plain(path.rsplit(" ", 1)[0] + f" H{beside[b]:.1f}",
+                             colour))
         if letter:
             # Beside the curve, a little lower in the outer lanes
             out.append(text(start + 10 + reach + 5, (y1 + y2) / 2 + 5,
@@ -159,8 +168,11 @@ def figure(name, title, rows, links, legend):
                        f'height="16" fill="none" stroke="{BLACK}" '
                        f'stroke-width="1.5"/>')
         else:
-            out.append(arrow(f"M{X_TEXT},{y - 5} h20",
-                             (X_TEXT + 28, y - 5), "right", colour))
+            if directed:
+                out.append(arrow(f"M{X_TEXT},{y - 5} h20",
+                                 (X_TEXT + 28, y - 5), "right", colour))
+            else:
+                out.append(plain(f"M{X_TEXT},{y - 5} h28", colour))
         words = f"({letter}) {meaning}" if letter else meaning
         out.append(text(X_TEXT + 38, y, words, size=16))
         furthest = max(furthest, X_TEXT + 38 + width(words, 16) + 20)
@@ -227,30 +239,34 @@ figure(
      ("c", REPLY, "merged the pull request of"),
      ("d", OTHER, "reported a failed check on the pull request of"), NON_HUMAN])
 
-# --- Discussions with replies
-figure(
-    "discourse", "Interactions in a Discourse topic",
-    [("Post 01", grey("Lorem ipsum dolor", "sit amet, consectetur"),
-      "Alice", True),
-     ("Post 02", grey("Reply to post 01", "Lorem ipsum dolor"), "Bob", True),
-     ("Post 03", grey("Lorem ipsum dolor") +
-      [[("sit amet ", GREY), ("@Bob", PINK)]], "Carol", True)],
-    [(1, 0, REPLY, "c"), (1, 0, JOINED, "a"), (2, 1, JOINED, "a"),
-     (2, 0, JOINED, "a"), (2, "@Bob", MENTION, "b")],
-    [("a", JOINED, "joined the discussion after"), ("b", MENTION, "mentioned"),
-     ("c", REPLY, "replied to")])
+# --- Discussions with replies: two networks.
+# "Answered": who turns to whom, with direction. "Took part together": who
+# was in the same discussion, without direction.
+post = [("Post 01", grey("Lorem ipsum dolor", "sit amet, consectetur"),
+         "Alice", True),
+        ("Post 02", grey("Reply to post 01", "Lorem ipsum dolor"),
+         "Bob", True),
+        ("Post 03", grey("Lorem ipsum dolor") +
+         [[("sit amet ", GREY), ("@Bob", PINK)]], "Carol", True)]
+email = [("Email 01", grey("Subject: Lorem ipsum", "To: the list"),
+          "Alice", True),
+         ("Email 02", grey("Re: Lorem ipsum", "In reply to email 01"),
+          "Bob", True),
+         ("Email 03", grey("Re: Lorem ipsum", "In reply to email 02") +
+          [[("Cc: ", GREY), ("Alice", GREEN)]], "Carol", True)]
+together = [(1, 0, JOINED, None), (2, 1, JOINED, None), (2, 0, JOINED, None)]
+same_discussion = (None, JOINED, "took part in the same discussion")
 
-figure(
-    "mailman", "Interactions in a Mailman mailing list",
-    [("Email 01", grey("Subject: Lorem ipsum", "To: the list"), "Alice", True),
-     ("Email 02", grey("Re: Lorem ipsum", "In reply to email 01"),
-      "Bob", True),
-     ("Email 03", grey("Re: Lorem ipsum", "In reply to email 02") +
-      [[("Cc: ", GREY), ("Alice", GREEN)]], "Carol", True)],
-    [(1, 0, REPLY, "c"), (1, 0, JOINED, "a"), (2, 1, REPLY, "c"),
-     (2, 1, JOINED, "a"), (2, 0, JOINED, "a"), (2, "Alice", MENTION, "b")],
-    [("a", JOINED, "joined the discussion after"),
-     ("b", MENTION, "wrote directly to"), ("c", REPLY, "replied to")])
+figure("discourse-answered", "Answered, in a Discourse topic", post,
+       [(1, 0, REPLY, "a"), (2, "@Bob", MENTION, "b")],
+       [("a", REPLY, "replied to"), ("b", MENTION, "mentioned")])
+figure("discourse-took-part", "Took part together, in a Discourse topic",
+       post, together, [same_discussion], directed=False)
+figure("mailman-answered", "Answered, in a Mailman mailing list", email,
+       [(1, 0, REPLY, "a"), (2, 1, REPLY, "a"), (2, "Alice", MENTION, "b")],
+       [("a", REPLY, "replied to"), ("b", MENTION, "wrote directly to")])
+figure("mailman-took-part", "Took part together, in a Mailman mailing list",
+       email, together, [same_discussion], directed=False)
 
 # --- Followers
 figure(
@@ -262,21 +278,26 @@ figure(
      (2, 0, BLUE, None)],
     [(None, GREY, "follows (in the colour of who follows)")])
 
-# --- OpenMetaDesign
-figure(
-    "openmetadesign", "Interactions in OpenMetaDesign",
-    [("Invitation", [[("To: ", GREY), ("Bob", PINK)]], "Alice", True),
-     ("Activity 01", grey("Created"), "Alice", True),
-     ("Activity 01", grey("Edited"), "Carol", True),
-     ("Message 01", grey("About activity 01") +
-      [[("Lorem ipsum ", GREY), ("@Bob", PINK)]], "Alice", True),
-     ("Message 02", grey("Reply to message 01"), "Bob", True),
-     ("Activity 02", grey("Deleted"), "Bob", True),
-     ("Flow 01", grey("Deleted with activity 02"),
-      "OpenMetaDesign Actor (activity deleted)", False)],
-    [(0, "Bob", GREEN, "d"), (2, 1, BLUE, "e"), (3, "@Bob", MENTION, "b"),
-     (4, 3, REPLY, "c"), (4, 3, JOINED, "a"), (6, 5, OTHER, "f")],
-    [("a", JOINED, "joined the discussion after"), ("b", MENTION, "mentioned"),
-     ("c", REPLY, "replied to"), ("d", GREEN, "invited"),
-     ("e", BLUE, "changed the same item after"),
-     ("f", OTHER, "acted because of"), NON_HUMAN])
+# --- OpenMetaDesign: the same two networks. Changes are in both
+rows = [("Activity 01", grey("Created"), "Alice", True),
+        ("Activity 01", grey("Edited"), "Carol", True),
+        ("Message 01", grey("About activity 01") +
+         [[("Lorem ipsum ", GREY), ("@Bob", PINK)]], "Alice", True),
+        ("Message 02", grey("Reply to message 01"), "Bob", True),
+        ("Message 03", grey("Lorem ipsum dolor"), "Carol", True),
+        ("Activity 02", grey("Deleted"), "Bob", True),
+        ("Flow 01", grey("Deleted with activity 02"),
+         "OpenMetaDesign Actor (activity deleted)", False)]
+figure("openmetadesign-answered", "Answered, in OpenMetaDesign", rows,
+       [(1, 0, BLUE, "c"), (2, "@Bob", MENTION, "b"), (3, 2, REPLY, "a"),
+        (6, 5, OTHER, "d")],
+       [("a", REPLY, "replied to"), ("b", MENTION, "mentioned"),
+        ("c", BLUE, "changed the same item after"),
+        ("d", OTHER, "acted because of"), NON_HUMAN])
+figure("openmetadesign-took-part", "Took part together, in OpenMetaDesign",
+       rows,
+       [(1, 0, BLUE, "b"), (3, 2, JOINED, "a"), (4, 3, JOINED, "a"),
+        (4, 2, JOINED, "a"), (6, 5, OTHER, "c")],
+       [("a", JOINED, "took part in the same discussion"),
+        ("b", BLUE, "changed the same item"),
+        ("c", OTHER, "acted because of"), NON_HUMAN], directed=False)

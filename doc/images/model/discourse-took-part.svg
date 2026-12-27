@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 359" width="496" height="359" font-family="Calibri, Carlito, 'Open Sans', sans-serif" role="img"><title>Took part together, in a Discourse topic</title><rect width="496" height="359" fill="#ffffff"/>
+<path d="M337.9,160.5 H360.3 c58.7,0 58.7,-89.0 0,-89.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<path d="M348.3,260.5 H360.3 c58.7,0 58.7,-89.0 0,-89.0 H337.9" fill="none" stroke="#ffc761" stroke-width="2"/>
+<path d="M348.3,271.5 H360.3 c128.0,0 128.0,-211.0 0,-211.0 H345.2" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="20.0" y="34.0" font-size="20" fill="#000000">Post 01</text>
+<text x="20.0" y="58.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
+<text x="20.0" y="82.0" font-size="20" fill="#999999">sit amet, consectetur</text>
+<path d="M262,37.0 q9,0 9,9 V58.0 q0,8 8,8 q-8,0 -8,8 V86.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="72.0" font-size="20" fill="#44aa00">Alice</text>
+<text x="20.0" y="134.0" font-size="20" fill="#000000">Post 02</text>
+<text x="20.0" y="158.0" font-size="20" fill="#999999">Reply to post 01</text>
+<text x="20.0" y="182.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
+<path d="M262,137.0 q9,0 9,9 V158.0 q0,8 8,8 q-8,0 -8,8 V186.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="172.0" font-size="20" fill="#ff8080">Bob</text>
+<text x="20.0" y="234.0" font-size="20" fill="#000000">Post 03</text>
+<text x="20.0" y="258.0" font-size="20" fill="#999999">Lorem ipsum dolor</text>
+<text x="20.0" y="282.0" font-size="20" fill="#999999">sit amet </text>
+<text x="90.4" y="282.0" font-size="20" fill="#ff8080">@Bob</text>
+<path d="M262,237.0 q9,0 9,9 V258.0 q0,8 8,8 q-8,0 -8,8 V286.0 q0,9 -9,9" fill="none" stroke="#eeeeee" stroke-width="5"/>
+<text x="296.0" y="272.0" font-size="20" fill="#37abc8">Carol</text>
+<path d="M20,331 h28" fill="none" stroke="#ffc761" stroke-width="2"/>
+<text x="58.0" y="336.0" font-size="16" fill="#000000">took part in the same discussion</text>
+</svg>
