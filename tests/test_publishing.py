@@ -85,3 +85,13 @@ def test_no_empty_raw_blocks_in_the_documentation():
     for path in glob(os.path.join(ROOT, "doc", "*.rst")):
         for block in re.findall(r"^\.\. raw:: html\n+(.*)", read(path), re.M):
             assert block.startswith(" "), path
+
+
+def test_the_license_has_the_same_words_in_the_files():
+    headers = [path for path in glob(
+        os.path.join(ROOT, "platform_analysis", "*.py")) if read(path)]
+    assert len(headers) >= 8
+    for path in headers:
+        assert "\n# License: LGPL-3.0-only\n" in read(path), path
+    for name in ("install.rst", "tutorial.rst"):
+        assert "LGPL-3.0-only" in read(os.path.join("doc", name)), name
