@@ -17,14 +17,14 @@
 
 # -- Project information -----------------------------------------------------
 
-from importlib.metadata import version
+import importlib.metadata
 
 project = 'platform_analysis'
 copyright = '2022, Massimo Menichinelli'
 author = 'Massimo Menichinelli'
 
 # The full version, taken from the installed package
-release = version('platform_analysis')
+release = importlib.metadata.version('platform_analysis')
 
 
 # -- General configuration ---------------------------------------------------
