@@ -407,7 +407,7 @@ def pull_requests_analysis(repository, graph):
                            'date': j.created_at,
                            'msg': j.body,
                            'author': {'#text': j.user.login,
-                                      '@email': j.user.email,
+                                      '@email': 'None',
                                       'avatar_url': j.user.avatar_url}}
                 get_users(
                     element=j.user,
@@ -478,7 +478,7 @@ def issue_analysis(issue, graph):
         # Who opens the issue writes both its title and its body
         'msg': issue.title + "\n\n" + (issue.body or ""),
         'author': {'#text': issue.user.login,
-                   '@email': issue.user.email,
+                   '@email': 'None',
                    'avatar_url': issue.user.avatar_url}}
     issues_comments.append(first_issue_comment)
     icomments = issue.get_comments()
@@ -487,7 +487,7 @@ def issue_analysis(issue, graph):
                    'date': f.created_at,
                    'msg': f.body or "",
                    'author': {'#text': f.user.login,
-                              '@email': f.user.email,
+                              '@email': 'None',
                               'avatar_url': f.user.avatar_url}}
         get_users(element=f.user, user_type="issue commenter", graph=graph)
         issues_comments.append(comment)
@@ -566,55 +566,23 @@ def comments_analysis(discussion, graph, comment_type):
 @limits(calls=4000, period=3600)
 def get_users(element, user_type, graph):
     """
-    Get users of a specific type from the GitHub repo.
+    Add an account to the graph, or mark an account that is already there,
+    with the way in which it takes part (user_type). The e-mail address is
+    never read.
     """
 
-    try:
-        if element is not None:
-            if type(element) == str:
-                element_name = element
-                element_email = "..."
-                element_avatar_url = "..."
-            else:
-                element_name = str(element.login)
-                element_email = str(element.email)
-                element_avatar_url = str(element.avatar_url)
-            if element_name not in graph:
-                graph.add_node(element_name)
-                # graph.nodes[str(element.login)]["Label"] = str(element.login)
-                graph.nodes[element_name][user_type] = "Yes"
-                graph.nodes[element_name]["email"] = check_none(element_email)
-                graph.nodes[element_name]["avatar_url"] = check_none(
-                    element_avatar_url )
-            else:
-                graph.nodes[element_name][user_type] = "Yes"
-    except:
-        try:
-            if element is not None:
-                if type(element) == str:
-                    new_element_name = element
-                    new_element_email = "..."
-                    new_element_avatar_url = "..."
-                else:
-                    new_element = github_login.get_user(element.login)
-                    new_element_name = str(element.login)
-                    new_element_email = str(element.email)
-                    new_element_avatar_url = str(element.avatar_url)
-                if new_element_name not in graph:
-                    graph.add_node(new_element_name)
-                    # graph.nodes[str(new_element.login)]["Label"] = check_none(new_element.login)
-                    graph.nodes[new_element_name][user_type] = "Yes"
-                    graph.nodes[new_element_name]["email"] = check_none(new_element_email)
-                    graph.nodes[new_element_name]["avatar_url"] = check_none(new_element_avatar_url)
-                else:
-                    graph.nodes[new_element_name][user_type] = "Yes"
-        except Exception as e:
-            print("There was an error with", element, "which is of type",
-                  type(element), "with error", e)
+    if element is None:
+        return
+    if type(element) == str:
+        name, avatar_url = element, "None"
+    else:
+        name, avatar_url = str(element.login), str(element.avatar_url)
+
+    if name not in graph:
+        graph.add_node(name, email="None", avatar_url=avatar_url)
+    graph.nodes[name][user_type] = "Yes"
 
 
-@sleep_and_retry
-@limits(calls=4000, period=3600)
 def repo_analysis(repository, path, graph):
     """
     Analyse a specific GitHub repo.
@@ -688,16 +656,14 @@ def repo_analysis(repository, path, graph):
                 "author": {
                     "#text": check_none(i.author.login)
                     if i.author is not None else 'None',
-                    "@email": check_none(i.author.email)
-                    if i.author is not None else 'None',
+                    "@email": 'None',
                     "avatar_url": check_none(i.author.avatar_url)
                     if i.author is not None else 'None'
                 },
                 "committer": {
                     "#text": check_none(i.committer.login)
                     if i.committer is not None else 'None',
-                    "@email": check_none(i.committer.email)
-                    if i.committer is not None else 'None',
+                    "@email": 'None',
                     "avatar_url": check_none(i.committer.avatar_url)
                     if i.committer is not None else 'None'
                 },
@@ -723,14 +689,12 @@ def repo_analysis(repository, path, graph):
     for k in github_files_log:
         for l, j in enumerate(github_files_log[k]):
             current_sha = github_files_log[k][l]["@node"]
+            github_files_log[k][l]["author"]["@email"] = "None"
             for g in github_commits:
                 if g["@node"] == current_sha:
                     if g["author"]["#text"] != "None":
                         github_files_log[k][l]["author"]["#text"] = g[
                             "author"]["#text"]
-                    if g["author"]["@email"] != "None":
-                        github_files_log[k][l]["author"]["@email"] = g[
-                            "author"]["@email"]
                     if g["author"]["avatar_url"] != "None":
                         github_files_log[k][l]["author"]["avatar_url"] = g[
                             "author"]["avatar_url"]
@@ -749,7 +713,7 @@ def repo_analysis(repository, path, graph):
                    'date': i.created_at,
                    'msg': i.body,
                    'author': {'#text': i.user.login,
-                              '@email': i.user.email,
+                              '@email': 'None',
                               'avatar_url': i.user.avatar_url}}
         github_commits_comments.append(comment)
     for i in github_commits_comments:
