@@ -203,3 +203,21 @@ def measure_people(graph, both, links):
         "pagerank": rounded(pagerank[person]),
         "closeness": rounded(close[person]),
         "eigenvector": rounded(eigen[person])} for person in range(len(graph))]
+
+
+# Communities and similarity
+
+def communities(both, resolution):
+    """
+    The community of each person, as a number: 1 is the largest. It uses the
+    method of Louvain, without direction, and the links count with their
+    weight. The resolution is the one of Gephi: lower than 1 gives more and
+    smaller communities. In networkx it is the inverse.
+    """
+
+    groups = [sorted(group) for group in nx.community.louvain_communities(
+        both, weight="weight", resolution=1 / resolution, seed=1)]
+    # Of two groups with the same size, the one of who appears first
+    groups.sort(key=lambda group: (-len(group), group[0]))
+    return {person: number for number, group in enumerate(groups, start=1)
+            for person in group}
