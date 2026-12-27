@@ -26,7 +26,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - Discussions and mentions.
    * - GitHub pull requests
      - Partly
-     - Forks, pull requests and merges work. Non-humans and checks are planned.
+     - Forks, pull requests and merges work, and bots are marked. Checks are planned.
    * - Mercurial
      - Partly
      - Only reads the history. There are no links yet.
@@ -62,7 +62,7 @@ Which action a link describes
     The date, the text and the id of a link come from the later action: the one that creates the link.
 
 Links and moments are different numbers
-    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. The charts of the 2017 article show moments. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
+    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. ``sna.type_stats`` gives their totals, also for each user. The charts of the 2017 article show moments. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
 
 Dates are in UTC
     People work in different time zones. The time series and the saved GraphML file have all the dates in UTC, so that they can be compared. An action close to midnight can therefore be on another day than in the local time of the person. Dates without a time zone are read as UTC.
@@ -102,7 +102,7 @@ GitHub issues
 
 **Rule.** (a) Each person who writes is linked to the author of every earlier message in the discussion. (b) Each person who writes ``@username`` is linked to that person.
 
-**Today: works.** ``github_analysis.github_analysis`` reads a whole repository.
+**Today: works.** See `Reading a GitHub repository`_ below.
 
 How mentions are read:
 
@@ -134,9 +134,54 @@ Some of those who act are not people, for example a program that updates package
 
 * (a), (b) and (c) work.
 * (d) is planned: the code does not read checks.
-* GitHub Actors are planned: today a program that opens a pull request is counted like a person, with its username on GitHub and nothing that marks it as a non-human.
+* Bots are marked, not removed: their node has the kind ``bot``. Their links are the same as those of people, and do not have the context of the figure yet. Some programs use the account of a person: GitHub does not say it, so they are marked as people.
 
-The code also adds a link from the owner to the person a pull request is assigned to, and uses the two rules for issues in the comments on the code of a pull request. GitHub lists pull requests among the issues too, so their general comments are counted as issue comments.
+The code also adds a link from the owner to the person a pull request is assigned to, and uses the two rules for issues in the comments on the code of a pull request. GitHub lists pull requests among the issues too, so their general comments are counted as issue comments. The text of a review (*approved*, *changes requested*) is not read.
+
+
+Reading a GitHub repository
+---------------------------------------------
+
+Reading and counting are separate. You read a repository once, into one file, and you can count from the file as many times as you want, without internet.
+
+.. code-block:: python
+
+   from platform_analysis import github_data, sna
+
+   # Read, or continue if it stopped
+   github_data.read_repository("owner/repository", "repository.json")
+
+   # Count, without internet
+   data = github_data.load_repository("repository.json")
+   graph = github_data.repository_network(data)
+   # Only until a date
+   before = github_data.repository_network(data, until="2016-12-22")
+
+   # Links and moments of activity, by type
+   links = sna.graph_to_pandas_time_series(before)
+   print(links["type"].value_counts())
+   moments = sna.time_analysis(links, "global", 0, "separated")
+   print(sna.type_stats(moments, "global"))
+
+**The token.** Reading needs a `GitHub token <https://github.com/settings/tokens>`_, in the environment variable ``GITHUB_TOKEN``. It is never written in the file. For public repositories it does not need any permission. The code only reads from GitHub. It also needs ``git``, which gives the files that each commit changed.
+
+**The time.** GitHub limits how much can be read in one hour. When it says to wait, the code waits, also for up to one hour, and then goes on. If the connection drops, or you stop it, do the same reading again with the same file: it continues where it stopped. A finished file is not read again.
+
+**What is in the file.** Commits, issues, pull requests, all their comments, forks, stars, and the accounts with their type (*User*, *Bot* or *Organization*). E-mail addresses are never saved: in texts, there is *e-mail-removed* in their place, and a person whose name in Git is an e-mail address is called *Person 1 without a name*. **The file is not anonymous**: it has usernames, names from Git and all the texts.
+
+**What cannot be read** does not stop the analysis. There is a warning at the end, both when you read and when you count:
+
+* the list of collaborators, which GitHub shows only to those who can write in the repository;
+* the messages of deleted accounts. GitHub shows all of them as one account, *ghost*, so nobody knows how many people they are: they have no links;
+* commits that have comments but that GitHub does not have any more. The comments still count among themselves.
+
+**Until a date.** The whole day counts, in UTC. A pull request that was merged later counts as not merged. But GitHub gives some things only as they are today: the text of a message that was changed later, who is assigned, and the names of accounts. It does not say since when a person is a contributor, a collaborator or a subscriber: with a date, those who are in the network only for this are left out. Commits, issues and forks deleted later are missing.
+
+**Several repositories.** Each network starts empty. To join several repositories, give the same graph each time: ``repository_network(data, graph=graph)``.
+
+**The kind of each node** is in ``kind``: ``person``, ``bot``, ``organization``, ``repository``, or ``unknown`` for a name that comes only from Git or from a mention.
+
+You can still use ``github_analysis.github_analysis``, which reads and counts at the same time. It follows the same rules, but it keeps nothing, so it has to start again if it stops, and it needs more time.
 
 
 Mercurial

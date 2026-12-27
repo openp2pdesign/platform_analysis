@@ -24,7 +24,7 @@ In **GitHub issues**, each person is linked (a) to everyone who wrote before in 
 |---|---|
 | Git | works |
 | GitHub issues | works |
-| GitHub pull requests | partly: non-humans and checks are planned |
+| GitHub pull requests | partly: checks are planned |
 | Mercurial, Subversion | partly: the history is read, but there are no links yet |
 | Discourse | partly: one topic works, a whole site does not |
 | Twitter | partly: needs version 1.1 of the Twitter API, not tested with the real service |

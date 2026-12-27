@@ -28,6 +28,14 @@ platform\_analysis\.github\_analysis module
     :undoc-members:
     :show-inheritance:
 
+platform\_analysis\.github\_data module
+---------------------------------------
+
+.. automodule:: platform_analysis.github_data
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 platform\_analysis\.hg module
 -----------------------------
 
