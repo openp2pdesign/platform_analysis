@@ -7,13 +7,14 @@
 
 |
 
-A Python library for Social Network Analysis of online collaboration platforms and tools like Twitter, YouTube and Git, Hg, SVN, GitHub, GitLab, BitBucket repositories.
+A Python library for studying (open) collaboration on platforms with Social Network Analysis. It works with Git and GitHub, and partly with other platforms: see :doc:`interactions`.
 
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
 
    install
+   interactions
    platform_analysis_example.ipynb
    research
    credits
