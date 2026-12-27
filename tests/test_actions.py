@@ -744,3 +744,17 @@ def test_an_undirected_network_without_who_acts():
     graph.add_edge("a", "b", type="t", endopen=2026, start="2026-01-01")
     series = sna.graph_to_pandas_time_series(graph)
     assert series[["0", "1"]].values.tolist() == [["a", "b"]]
+
+
+def test_who_receives_in_the_two_networks():
+    data = actions.read_openmeta_actions(FULL)
+
+    def moments(network):
+        series = sna.graph_to_pandas_time_series(
+            actions.people_network(data, network=network))
+        return sna.type_stats(
+            sna.time_analysis(series, "user", 1, "combined"), "user")
+    # a07 and a09 reach Anna; a08 and a11 reach Ben
+    assert moments("answered") == {ANNA: 2, BEN: 2}
+    # a07, a09, a10; a09, a10, a11; a07, a10
+    assert moments("took_part") == {ANNA: 3, BEN: 3, CARLA: 2}

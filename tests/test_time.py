@@ -199,3 +199,69 @@ def test_type_stats_for_each_user_without_links(structure):
     empty = sna.time_analysis(
         sna.graph_to_pandas_time_series(one_commit()), "user", 0, structure)
     assert sna.type_stats(empty, "user") == {}
+
+
+# Who receives
+
+def small_network(kind):
+    """Alice acts twice at one moment and never receives; Carol only receives."""
+    graph = kind()
+    for number, (person, other, type, day) in enumerate([
+            ("Alice", "Bob", "commit", 1), ("Alice", "Carol", "commit", 1),
+            ("Bob", "Carol", "commit", 1), ("Bob", "Carol", "fork", 2),
+            ("Bob", "Bob", "commit", 3)]):
+        graph.add_edge(person, other, key=number, type=type, endopen=2018,
+                       actor_id=person, start=datetime.datetime(2018, 1, day))
+    return graph
+
+
+def stats(series, focus, interaction, structure="separated"):
+    found = sna.type_stats(sna.time_analysis(
+        series.copy(), focus, interaction, structure), focus)
+    if focus == "user" and structure == "separated":
+        return {user: each.to_dict() for user, each in found.items()}
+    return found if structure == "combined" else found.to_dict()
+
+
+@pytest.mark.parametrize("receives", [1, "1"])
+def test_who_receives(receives):
+    series = sna.graph_to_pandas_time_series(small_network(nx.MultiDiGraph))
+    # Two links reach Carol at the same moment: one moment
+    assert stats(series, "user", receives) == {
+        "Bob": {"commit": 2, "fork": 0}, "Carol": {"commit": 1, "fork": 1}}
+    assert stats(series, "user", receives, "combined") == {
+        "Bob": 2, "Carol": 2}
+    assert stats(series, "global", receives) == {"commit": 3, "fork": 1}
+    assert stats(series, "global", receives, "combined") == 4
+
+
+def test_in_an_undirected_network_both_receive(tmp_path):
+    graph = small_network(nx.MultiGraph)
+    series = sna.graph_to_pandas_time_series(graph)
+    expected = {"Alice": {"commit": 1, "fork": 0},
+                "Bob": {"commit": 2, "fork": 1},
+                "Carol": {"commit": 1, "fork": 1}}
+    assert stats(series, "user", 1) == expected
+    # Only one of the two acts
+    assert stats(series, "user", 0) == {
+        "Alice": {"commit": 1, "fork": 0}, "Bob": {"commit": 2, "fork": 1}}
+    # Also from a saved network, and for a part of the time series
+    path = str(tmp_path / "graph.graphml")
+    sna.save_graph(graph, path, self_loops=True)
+    saved = sna.graph_to_pandas_time_series(
+        nx.read_graphml(path, force_multigraph=True))
+    assert stats(saved, "user", 1) == expected
+    assert stats(series[series["type"] == "fork"], "user", 1) == {
+        "Bob": {"fork": 1}, "Carol": {"fork": 1}}
+    # Nothing is added to the time series itself
+    sna.time_analysis(series, "user", 1, "separated")
+    assert len(series) == 5
+
+
+def test_who_receives_in_joined_time_series():
+    joined = pd.concat([
+        sna.graph_to_pandas_time_series(small_network(kind))
+        for kind in (nx.MultiGraph, nx.MultiDiGraph)])
+    # Alice receives only in the undirected one
+    assert stats(joined, "user", 1, "combined") == {
+        "Alice": 1, "Bob": 3, "Carol": 2}
