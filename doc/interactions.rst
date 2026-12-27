@@ -163,7 +163,7 @@ Reading and counting are separate. You read a repository once, into one file, an
    moments = sna.time_analysis(links, "global", 0, "separated")
    print(sna.type_stats(moments, "global"))
 
-**The token.** Reading needs a `GitHub token <https://github.com/settings/tokens>`_, in the environment variable ``GITHUB_TOKEN``. It is never written in the file. For public repositories it does not need any permission. The code only reads from GitHub. It also needs ``git``, which gives the files that each commit changed.
+**The token.** Reading needs a `GitHub token <https://github.com/settings/tokens>`_, in the environment variable ``GITHUB_TOKEN``. It is never written in the file. The code only reads from GitHub. Some lists can be refused, also for public repositories: it depends on the token and on your role in the repository. In our first real trial, a fine-grained token could not read the stars, the subscribers and the collaborators. The rest was read. It also needs ``git``, which gives the files that each commit changed.
 
 **The time.** GitHub limits how much can be read in one hour. When it says to wait, the code waits, also for up to one hour, and then goes on. If the connection drops, or you stop it, do the same reading again with the same file: it continues where it stopped. A finished file is not read again.
 
@@ -171,7 +171,7 @@ Reading and counting are separate. You read a repository once, into one file, an
 
 **What cannot be read** does not stop the analysis. There is a warning at the end, both when you read and when you count:
 
-* the list of collaborators, which GitHub shows only to those who can write in the repository;
+* the lists that GitHub refuses: often the collaborators, which it shows only to those who can write in the repository, and with some tokens also the stars and the subscribers. The links do not change, but the people who are only in these lists are missing;
 * the messages of deleted accounts. GitHub shows all of them as one account, *ghost*, so nobody knows how many people they are: they have no links;
 * commits that have comments but that GitHub does not have any more. The comments still count among themselves.
 
