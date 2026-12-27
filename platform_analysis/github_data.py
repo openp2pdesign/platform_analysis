@@ -479,6 +479,72 @@ def repository_network(data, until=None, graph=None):
     return graph
 
 
+def discussions_network(data, non_humans=False, each_earlier=False,
+                        since=None, until=None):
+    """
+    Who took part in the same discussions of issues and pull requests, from
+    the data of read_repository or load_repository. It is the network
+    "took_part" of actions.people_network, with the same options, so it can be
+    compared with the one of another platform. Who opens an issue or a pull
+    request writes its first message.
+
+    It has only the general discussions: the comments on commits and on the
+    code of pull requests are only in repository_network. Bots and
+    organizations are there only with non_humans=True.
+    """
+
+    check_complete(data)
+    messages = discussion_messages(data)
+    graph = actions.people_network(
+        {"source": "GitHub", "actions": messages}, non_humans=non_humans,
+        network="took_part", each_earlier=each_earlier, since=since,
+        until=until)
+
+    missing = [each for each in data["notRead"]
+               if each.startswith(("issues ", "issueComments "))]
+    first, last = actions.period(since, until)
+    deleted = sum(message["actor"]["id"] is None and
+                  first <= message["date"] <= last for message in messages)
+    if deleted:
+        missing.append("messages by deleted accounts: %d" % deleted)
+    if missing:
+        warnings.warn("The discussions of %s do not have: %s" % (
+            data["requested"], "; ".join(missing)), stacklevel=2)
+    return graph
+
+
+def discussion_messages(data):
+    """
+    The messages of issues and pull requests, as a list of actions like the
+    one of actions.read_openmeta_actions. In each discussion, the oldest is
+    first.
+    """
+
+    comments = {}
+    for each in sorted(data["issueComments"], key=lambda each: (
+            datetime.datetime.fromisoformat(each["createdAt"]), each["id"])):
+        comments.setdefault(each["number"], []).append(each)
+
+    found = []
+    # As in repository_network, nothing counts if the issues are switched off
+    for issue in data["issues"] if data["repository"]["hasIssues"] else []:
+        written = [("issue", issue)] + [
+            ("comment", each) for each in comments.get(issue["number"], [])]
+        for what, message in written:
+            name = message["user"]
+            # Nobody knows who a deleted account was
+            kind = "person" if name is None else github_analysis.KINDS.get(
+                data["accounts"][name]["type"], "person")
+            found.append({
+                "id": "%s:%d" % (what, message["id"]),
+                "date": datetime.datetime.fromisoformat(message["createdAt"]),
+                "actor": {"kind": kind, "id": name}, "verb": "commented",
+                "object": {"kind": "discussion", "id": str(issue["number"])},
+                "about": None, "replyTo": None, "mentions": [],
+                "causedBy": None})
+    return found
+
+
 def last_moment(until):
     """
     The last moment that counts. A day counts until its end, in UTC.
