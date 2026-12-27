@@ -9,11 +9,13 @@
 
 import re
 
-from github import Auth, Github
+from github import (
+    Auth, Github, GithubException, RateLimitExceededException)
 
 import networkx as nx
 from . import git
 import datetime
+import warnings
 
 
 # Global variables
@@ -27,6 +29,42 @@ github_login = Github()
 
 # The kinds of accounts on GitHub
 KINDS = {"User": "person", "Bot": "bot", "Organization": "organization"}
+
+
+# What could not be read: for each kind of thing, which ones
+not_read = {}
+
+
+def could_not_read(what, which):
+    """
+    Remember something that could not be read, without stopping the analysis.
+    """
+
+    not_read.setdefault(what, set()).add(str(which))
+
+
+def describe_not_read():
+    """
+    Say what could not be read since the start of the last analysis. Things
+    are listed by name, but only counted if they belong to deleted accounts.
+    """
+
+    return ["%s: %s" % (
+        what, len(which) if "deleted" in what or len(which) > 10
+        else ", ".join(sorted(which))) for what, which in not_read.items()]
+
+
+def username(user, what, which):
+    """
+    The username of an account, or "None" if the account was deleted. GitHub
+    gives nothing for these accounts, or the account "ghost" for all of them:
+    it is not one person, so it cannot be in the network.
+    """
+
+    if user is None or user.login == "ghost":
+        could_not_read(what + " by a deleted account", which)
+        return "None"
+    return user.login
 
 
 def check_none(value_to_check):
@@ -248,7 +286,8 @@ def fork_analysis(repository, graph):
     forks_found = repository.get_forks()
 
     for f, i in enumerate(forks_found):
-        if i.owner is not None and repository.owner is not None:
+        if username(i.owner, "fork", i.full_name) != "None" and \
+                repository.owner is not None:
             # Add edge from the forker to the owner
             if i.owner.login not in graph.nodes():
                 get_users(
@@ -301,7 +340,9 @@ def pull_requests_analysis(repository, graph):
             if i.is_merged() is True:
             # if state == "closed":
                 # Add edge from who merged the pull request to who did it
-                if i.merged_by is not None and i.user is not None:
+                merger = username(i.merged_by, "merge", i.id)
+                author = username(i.user, "pull request", i.id)
+                if merger != "None" and author != "None":
                     if i.merged_by.login not in graph.nodes():
                         get_users(
                             element=i.merged_by,
@@ -339,7 +380,8 @@ def pull_requests_analysis(repository, graph):
                         endopen=datetime.datetime.now().year)
 
             # Add edge from who did the pull requests to the repo owner
-            if repository.owner is not None and i.user is not None:
+            if repository.owner is not None and username(
+                    i.user, "pull request", i.id) != "None":
                 if repository.owner.login not in graph.nodes():
                     get_users(
                         element=repository.owner,
@@ -370,7 +412,7 @@ def pull_requests_analysis(repository, graph):
                     endopen=datetime.datetime.now().year)
 
             # Add edge from owner to assignee
-            if i.assignee is not None:
+            if i.assignee is not None and i.assignee.login != "ghost":
                 get_users(
                     element=i.assignee,
                     user_type="pull request assignee",
@@ -407,9 +449,10 @@ def pull_requests_analysis(repository, graph):
                 comment = {'@node': j.id,
                            'date': j.created_at,
                            'msg': j.body,
-                           'author': {'#text': j.user.login,
-                                      '@email': 'None',
-                                      'avatar_url': j.user.avatar_url}}
+                           'author': {'#text': username(
+                                          j.user, "pull request comment",
+                                          j.id),
+                                      '@email': 'None'}}
                 get_users(
                     element=j.user,
                     user_type="pull request commenter",
@@ -442,6 +485,7 @@ def issue_analysis(issue, graph):
     if issue.user is not None:
         # Issue creator
         get_users(element=issue.user, user_type="issue creator", graph=graph)
+    creator = username(issue.user, "issue", issue.id)
 
     # Issue assignee
     if issue.assignees:
@@ -450,24 +494,18 @@ def issue_analysis(issue, graph):
         edge_key += 1
         get_users(
             element=assignee, user_type="issue assignee", graph=graph)
-        graph.add_edge(
-            issue.user.login,
-            assignee.login,
-            key=edge_key,
-            node=issue.id,
-            msg=issue.title,
-            type="issue assignation",
-            start=issue.created_at,
-            endopen=datetime.datetime.now().year)
-        local_graph.add_edge(
-            issue.user.login,
-            assignee.login,
-            key=edge_key,
-            node=issue.id,
-            msg=issue.title,
-            type="issue assignation",
-            start=issue.created_at,
-            endopen=datetime.datetime.now().year)
+        for each_graph in (graph, local_graph):
+            if creator == "None" or assignee.login == "ghost":
+                continue
+            each_graph.add_edge(
+                creator,
+                assignee.login,
+                key=edge_key,
+                node=issue.id,
+                msg=issue.title,
+                type="issue assignation",
+                start=issue.created_at,
+                endopen=datetime.datetime.now().year)
 
     # Check the comments in the issue
     issues_comments = []
@@ -476,18 +514,16 @@ def issue_analysis(issue, graph):
         'date': issue.created_at,
         # Who opens the issue writes both its title and its body
         'msg': issue.title + "\n\n" + (issue.body or ""),
-        'author': {'#text': issue.user.login,
-                   '@email': 'None',
-                   'avatar_url': issue.user.avatar_url}}
+        'author': {'#text': creator, '@email': 'None'}}
     issues_comments.append(first_issue_comment)
     icomments = issue.get_comments()
     for j, f in enumerate(icomments):
         comment = {'@node': f.id,
                    'date': f.created_at,
                    'msg': f.body or "",
-                   'author': {'#text': f.user.login,
-                              '@email': 'None',
-                              'avatar_url': f.user.avatar_url}}
+                   'author': {'#text': username(
+                                  f.user, "issue comment", f.id),
+                              '@email': 'None'}}
         get_users(element=f.user, user_type="issue commenter", graph=graph)
         issues_comments.append(comment)
 
@@ -519,12 +555,19 @@ def comments_analysis(discussion, graph, comment_type):
     # name of who writes in this discussion or of who is already in the graph
     known_names = {}
     for name in [f["author"]["#text"] for f in discussion] + list(graph):
+        if name == "None":
+            continue
         known_names.setdefault(str(name).lower(), name)
 
     # Check all the comments in the commit
     for j, f in enumerate(discussion):
+        # Deleted accounts could be one person or many: they have no links
+        if f["author"]["#text"] == "None":
+            continue
         # Add an edge to all the previous participants in the discussion
         for k in discussion[:j]:
+            if k["author"]["#text"] == "None":
+                continue
             edge_key += 1
             graph.add_edge(
                 f["author"]["#text"], k["author"]["#text"], key=edge_key,
@@ -566,7 +609,7 @@ def get_users(element, user_type, graph):
     never read.
     """
 
-    if element is None:
+    if element is None or getattr(element, "login", None) == "ghost":
         return
     if type(element) == str:
         name, avatar_url, kind = element, "None", None
@@ -579,6 +622,56 @@ def get_users(element, user_type, graph):
     graph.nodes[name][user_type] = "Yes"
     if kind is not None:
         graph.nodes[name]["kind"] = kind
+
+
+def list_people(repository, kind):
+    """
+    One of the lists of people of a repository, for example its collaborators.
+    Not everybody can read all of them: an empty list does not stop the
+    analysis.
+    """
+
+    try:
+        return list(getattr(repository, "get_" + kind)())
+    except RateLimitExceededException:
+        raise
+    except GithubException as error:
+        if error.status not in (403, 404):
+            raise
+        could_not_read("list of " + kind, repository.full_name)
+        return []
+
+
+def describe_commit(commit):
+    """
+    A commit as the first message of the discussion about it.
+    """
+
+    # Commits without an account only have a name in git
+    known = commit.author is not None and commit.author.login != "ghost"
+    return {
+        "@node": check_none(commit.sha),
+        "date": check_none(commit.commit.author.date),
+        "msg": check_none(commit.commit.message),
+        "author": {"#text": commit.author.login if known else "None",
+                   "@email": "None"}}
+
+
+def other_commit(repository, sha):
+    """
+    A commit that has comments but is outside the main branch, for example in
+    a pull request. GitHub does not keep all of them.
+    """
+
+    try:
+        return describe_commit(repository.get_commit(sha))
+    except RateLimitExceededException:
+        raise
+    except GithubException as error:
+        if error.status not in (404, 409, 422):
+            raise
+        could_not_read("commit that has comments", sha)
+        return None
 
 
 def repo_analysis(repository, path, graph):
@@ -608,27 +701,27 @@ def repo_analysis(repository, path, graph):
     edge_key += 1
 
     # Add the repo watchers to the graph
-    for i in repository.get_stargazers():
+    for i in list_people(repository, "stargazers"):
         get_users(element=i, user_type="stargazer", graph=graph)
         get_users(element=i, user_type="stargazer", graph=local_graph)
 
     # Add the repo collaborators to the graph
-    for i in repository.get_collaborators():
+    for i in list_people(repository, "collaborators"):
         get_users(element=i, user_type="collaborator", graph=graph)
         get_users(element=i, user_type="collaborator", graph=local_graph)
 
     # Add the repo contributors to the graph
-    for i in repository.get_contributors():
+    for i in list_people(repository, "contributors"):
         get_users(element=i, user_type="contributor", graph=graph)
         get_users(element=i, user_type="contributor", graph=local_graph)
 
     # Add the repo watchers to the graph
-    for i in repository.get_watchers():
+    for i in list_people(repository, "watchers"):
         get_users(element=i, user_type="watcher", graph=graph)
         get_users(element=i, user_type="watcher", graph=local_graph)
 
     # Add the repo subscribers to the graph
-    for i in repository.get_subscribers():
+    for i in list_people(repository, "subscribers"):
         get_users(element=i, user_type="subscriber", graph=graph)
         get_users(element=i, user_type="subscriber", graph=local_graph)
 
@@ -642,31 +735,8 @@ def repo_analysis(repository, path, graph):
     # Analyse the commits of the repo
 
     # Get the log from GitHub, we want the GitHub username
-    github_commits = []
-    commits = list(repository.get_commits())
-    for i in commits:
-        # TODO Too many commits, slow down
-        if i is not None:
-            commit = {
-                "@node": check_none(i.sha),
-                "date": check_none(i.commit.author.date),
-                "msg": check_none(i.commit.message),
-                "author": {
-                    "#text": check_none(i.author.login)
-                    if i.author is not None else 'None',
-                    "@email": 'None',
-                    "avatar_url": check_none(i.author.avatar_url)
-                    if i.author is not None else 'None'
-                },
-                "committer": {
-                    "#text": check_none(i.committer.login)
-                    if i.committer is not None else 'None',
-                    "@email": 'None',
-                    "avatar_url": check_none(i.committer.avatar_url)
-                    if i.committer is not None else 'None'
-                },
-            }
-        github_commits.append(commit)
+    commits = [i for i in repository.get_commits() if i is not None]
+    github_commits = {i.sha: describe_commit(i) for i in commits}
 
     # Unfortunately, it's hard to understand the work on files from GitHub
     # And sometimes the same person uses different names on GitHub and git.
@@ -684,19 +754,12 @@ def repo_analysis(repository, path, graph):
         github_files_log[each_git_file] = git_commits[each_git_file]
 
     # Check with the log from GitHub, and add username details from it
-    for k in github_files_log:
-        for l, j in enumerate(github_files_log[k]):
-            current_sha = github_files_log[k][l]["@node"]
-            github_files_log[k][l]["author"]["@email"] = "None"
-            for g in github_commits:
-                if g["@node"] == current_sha:
-                    if g["author"]["#text"] != "None":
-                        github_files_log[k][l]["author"]["#text"] = g[
-                            "author"]["#text"]
-                    if g["author"]["avatar_url"] != "None":
-                        github_files_log[k][l]["author"]["avatar_url"] = g[
-                            "author"]["avatar_url"]
-                    github_files_log[k][l]["author"]["committer"] = "Yes"
+    for each_file in github_files_log.values():
+        for each_commit in each_file:
+            each_commit["author"]["@email"] = "None"
+            found = github_commits.get(each_commit["@node"])
+            if found is not None and found["author"]["#text"] != "None":
+                each_commit["author"]["#text"] = found["author"]["#text"]
 
     # Update the main graph from the git + GitHub log
     git.git_repo_analysis(github_files_log, graph)
@@ -707,38 +770,32 @@ def repo_analysis(repository, path, graph):
                 get_users(i.author, "committer", each_graph)
 
     # Get interactions from comments in commits on GitHub
-    github_commits_comments = []
-    github_commits_comments_ordered = {}
-    comments = repository.get_comments()
-    for i in comments:
-        comment = {'@node': i.commit_id,
-                   'date': i.created_at,
-                   'msg': i.body,
-                   'author': {'#text': i.user.login,
-                              '@email': 'None',
-                              'avatar_url': i.user.avatar_url}}
-        github_commits_comments.append(comment)
-    for i in github_commits_comments:
-        if i['@node'] not in github_commits_comments_ordered:
-            github_commits_comments_ordered[i['@node']] = []
+    github_commits_comments = {}
+    for i in repository.get_comments():
+        if i.commit_id not in github_commits_comments:
             # Add the commit to the comments, it is part of the discussion
-            commit_index = next((index
-                                 for index, d in enumerate(github_commits)
-                                 if d['@node'] == i['@node']))
-            github_commits_comments_ordered[i['@node']].append(github_commits[
-                commit_index])
-            github_commits_comments_ordered[i['@node']].append(i)
-        else:
-            github_commits_comments_ordered[i['@node']].append(i)
+            commit = github_commits.get(i.commit_id)
+            if commit is None:
+                commit = other_commit(repository, i.commit_id)
+            github_commits_comments[i.commit_id] = (
+                [] if commit is None else [commit])
+        github_commits_comments[i.commit_id].append({
+            '@node': i.commit_id,
+            'date': i.created_at,
+            'msg': i.body,
+            'author': {'#text': username(
+                           i.user, "commit comment",
+                           getattr(i, "id", i.created_at)),
+                       '@email': 'None'}})
 
     # Analyse each commit and its comments
-    for each_commit in github_commits_comments_ordered:
+    for each_commit in github_commits_comments:
         comments_analysis(
-            github_commits_comments_ordered[each_commit],
+            github_commits_comments[each_commit],
             graph,
             comment_type="commit comment")
         comments_analysis(
-            github_commits_comments_ordered[each_commit],
+            github_commits_comments[each_commit],
             local_graph,
             comment_type="commit comment")
 
