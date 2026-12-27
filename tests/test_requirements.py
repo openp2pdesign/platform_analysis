@@ -56,3 +56,12 @@ def test_setup_py():
             assert modules(ast.literal_eval(node.value)) == imported()
             return
     raise AssertionError("install_requires not found")
+
+
+def test_minimum_versions():
+    config = configparser.ConfigParser()
+    config.read(os.path.join(ROOT, "setup.cfg"))
+    assert "pandas>=2.2.2" in read("requirements.txt").splitlines()
+    assert "pandas>=2.2.2" in config["options"]["install_requires"]
+    assert config["options"]["python_requires"] == ">=3.9"
+    assert "python_requires='>=3.9'" in read("setup.py")

@@ -91,3 +91,16 @@ def test_time_analysis_counts_moments_of_activity():
     combined = sna.time_analysis(series.copy(), "global", 0, "combined")
     assert isinstance(combined, pd.Series)
     assert combined.sum() == 4
+
+
+def test_endopen_is_a_year(graph, tmp_path):
+    filename = str(tmp_path / "graph.graphml")
+    for u, v, d in graph.edges(data=True):
+        d["endopen"] = 2018
+    series = sna.graph_to_pandas_time_series(graph)
+    sna.save_graph(graph, filename, self_loops=True)
+    saved = sna.graph_to_pandas_time_series(
+        nx.read_graphml(filename, force_multigraph=True))
+    for each in (series, saved):
+        assert pd.api.types.is_integer_dtype(each["endopen"])
+        assert set(each["endopen"]) == {2018}

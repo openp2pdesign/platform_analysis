@@ -145,7 +145,31 @@ def test_clean_graph_joins_a_mention_with_a_person_found_later():
     assert graph.nodes["Bob"]["Label"] == "Bob"
 
 
-@pytest.mark.parametrize("text", ["a." * 32000, "@" + "a-" * 32000])
+@pytest.mark.parametrize("text", [
+    "<!-- @hidden -->",
+    "<!-- Please ping\r\n\r\n@hidden\r\n-->",
+    "Text <!-- @hidden\n@other --> more text",
+    "<!-- `@hidden -->",
+    "<!-- never closed\n@hidden",
+])
+def test_hidden_html_comments_are_not_read(text):
+    assert names(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "<!-- @hidden --> @bob <!-- @other -->",
+    "<!--> @bob",
+    "The code `<!--` opens a comment, @bob, and `-->` closes it",
+    "```\n<!--\n```\n@bob",
+    "An arrow --> @bob",
+    "Not at the start of a line, <!-- is normal text @bob",
+])
+def test_text_outside_html_comments_is_read(text):
+    assert names(text) == ["bob"]
+
+
+@pytest.mark.parametrize("text", [
+    "a." * 32000, "@" + "a-" * 32000, "<!--" * 16000, "--> <!--" * 8000])
 def test_long_texts_are_read_quickly(text):
     # GitHub allows 65536 characters; these took about 10 seconds
     start = time.perf_counter()
