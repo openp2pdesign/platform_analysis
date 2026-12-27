@@ -375,6 +375,128 @@ def test_names_without_a_product_or_a_cause(load, example):
             {"OpenMetaPlatform Actor"}, {"OpenMetaPlatform Actor"})
 
 
+def test_the_product_in_the_file(load, example):
+    made = [make(1, "person:anna", "created", "activity:a"),
+            make(2, "system:platform", "edited", "activity:a",
+                 causedBy="x01")]
+    example["product"] = "OpenMetaDesign"
+    assert names_of(load, example, *made) == (
+        {"OpenMetaDesign Actor"}, {"OpenMetaDesign Actor (activity created)"})
+    # An empty option is like no option
+    assert names_of(load, example, *made, product="")[0] == {
+        "OpenMetaDesign Actor"}
+    # The option comes first
+    assert names_of(load, example, *made, product="Garden")[0] == {
+        "Garden Actor"}
+    # Without a name in the file, it is still the platform
+    for empty in (None, ""):
+        example["product"] = empty
+        assert names_of(load, example, *made)[0] == {"OpenMetaPlatform Actor"}
+
+
+def test_a_product_that_is_not_a_name_is_refused(load, example):
+    refused(load, dict(example, product={"id": 1}), "product")
+
+
+# Bots and things that act
+
+@pytest.fixture(params=["bot", "thing"])
+def kind(request):
+    return request.param
+
+
+def with_non_human(kind):
+    """Anna edits, the non-human edits because of it, then Ben edits."""
+    return [
+        make(1, "person:anna", "edited", "activity:a"),
+        make(2, kind + ":helper-1", "edited", "activity:a", causedBy="x01"),
+        make(3, "person:ben", "edited", "activity:a")]
+
+
+def test_bots_and_things_are_not_people(load, example, kind):
+    example["actions"] = with_non_human(kind)
+    graph = actions.people_network(load(example))
+    assert set(graph) == {ANNA, BEN}
+    assert links(graph) == Counter([(BEN, ANNA, CHANGED)])
+
+
+def test_bots_and_things_as_an_option(load, example, kind):
+    example["actions"] = with_non_human(kind)
+    node = kind + ":helper-1"
+    graph = actions.people_network(
+        load(example), non_humans=True, product="OpenMetaDesign")
+    assert links(graph) == Counter([
+        (BEN, ANNA, CHANGED), (BEN, node, CHANGED), (node, ANNA, CHANGED),
+        (node, ANNA, BECAUSE)])
+    # Their own id, not the name of the product
+    assert graph.nodes[node] == {"kind": kind, "Label": "helper-1"}
+    assert {d["actor"] for u, v, d in graph.edges(data=True)
+            if u == node} == {"helper-1 (activity changed)"}
+
+
+def test_bots_and_things_are_in_the_full_network(load, example, kind):
+    example["actions"] = with_non_human(kind)
+    node = kind + ":helper-1"
+    graph = actions.full_network(load(example), product="OpenMetaDesign")
+    assert links(graph) == Counter([
+        (ANNA, "activity:a", "edited"), (node, "activity:a", "edited"),
+        (BEN, "activity:a", "edited"), (node, ANNA, BECAUSE)])
+    assert graph.nodes[node] == {"kind": kind, "Label": "helper-1"}
+    assert {d["actor"] for u, v, d in graph.edges(data=True)
+            if u == node} == {"helper-1 (activity changed)"}
+
+
+def test_a_bot_is_not_an_outside_service_with_the_same_id(load, example, kind):
+    example["actions"] = [
+        make(1, "person:anna", "edited", "activity:a"),
+        make(2, kind + ":google-geocoding", "edited", "activity:a",
+             causedBy="x01"),
+        make(3, "system:google-geocoding", "edited", "activity:a",
+             causedBy="x01")]
+    graph = actions.people_network(load(example), non_humans=True)
+    assert {n: d["Label"] for n, d in graph.nodes(data=True)} == {
+        ANNA: "anna", kind + ":google-geocoding": "google-geocoding",
+        "system:google-geocoding": "Google Actor"}
+    names = {(u, d["actor"]) for u, v, d in graph.edges(data=True)}
+    assert (kind + ":google-geocoding",
+            "google-geocoding (activity changed)") in names
+
+
+def test_a_bot_or_a_thing_without_a_cause(load, example, kind):
+    example["actions"] = [
+        make(1, "person:anna", "commented", "discussion:d"),
+        make(2, kind + ":helper-1", "commented", "discussion:d",
+             mentions=["anna"], replyTo="x01"),
+        make(3, "person:anna", "commented", "discussion:d", replyTo="x02")]
+    data = load(example)
+    node = kind + ":helper-1"
+    graph = actions.people_network(data, non_humans=True)
+    assert links(graph) == Counter([
+        (node, ANNA, JOINED), (node, ANNA, REPLIED), (node, ANNA, "mentioned"),
+        (ANNA, ANNA, JOINED), (ANNA, node, JOINED), (ANNA, node, REPLIED)])
+    assert {d["actor"] for u, v, d in graph.edges(data=True)
+            if u == node} == {"helper-1"}
+    assert links(actions.people_network(data)) == Counter(
+        [(ANNA, ANNA, JOINED)])
+
+
+def test_an_invited_bot(load, example, kind):
+    example["actions"] = [
+        make(1, "person:anna", "invited", kind + ":helper-1"),
+        make(2, "person:anna", "removed", kind + ":helper-1")]
+    data = load(example)
+    node = kind + ":helper-1"
+    expected = Counter([(ANNA, node, "invited"), (ANNA, node, "removed")])
+    assert links(actions.people_network(data)) == Counter()
+    assert links(actions.people_network(data, non_humans=True)) == expected
+    assert links(actions.full_network(data)) == expected
+
+
+def test_a_bot_or_a_thing_needs_an_id(load, example, kind):
+    example["actions"] = [make(1, kind + ":", "created", "activity:a")]
+    refused(load, example, "x01", "actor", "id")
+
+
 # Saving and time series
 
 @pytest.mark.parametrize("name, options, number", [

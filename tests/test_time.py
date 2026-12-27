@@ -107,3 +107,59 @@ def test_endopen_is_a_year(graph, tmp_path):
     for each in (series, saved):
         assert pd.api.types.is_integer_dtype(each["endopen"])
         assert set(each["endopen"]) == {2018}
+
+
+# Networks without links
+
+def one_commit():
+    """A git repository with one commit: a person, and no links."""
+    graph = nx.MultiDiGraph()
+    git_repo_analysis({"A": [
+        commit("Alice", "Mon, 1 Jan 2018 10:00:00 +0100", "c1")]}, graph)
+    assert list(graph) == ["Alice"]
+    return graph
+
+
+def read_again(graph, tmp_path):
+    filename = str(tmp_path / "empty.graphml")
+    sna.save_graph(graph, filename, self_loops=True)
+    return nx.read_graphml(filename, force_multigraph=True)
+
+
+@pytest.mark.parametrize("empty", ["nothing", "git", "saved"])
+def test_no_links_give_an_empty_time_series(graph, empty, tmp_path):
+    network = {"nothing": nx.MultiDiGraph(), "git": one_commit(),
+               "saved": read_again(one_commit(), tmp_path)}[empty]
+    series = sna.graph_to_pandas_time_series(network)
+    assert len(series) == 0
+    # The same columns, with the same kind of content
+    usual = sna.graph_to_pandas_time_series(graph)
+    assert list(series.columns) == list(usual.columns)
+    assert series.dtypes.to_dict() == usual.dtypes.to_dict()
+    # It can be joined to another time series
+    assert pd.concat([series, usual]).dtypes.to_dict() == \
+        usual.dtypes.to_dict()
+
+
+@pytest.mark.parametrize("interaction", [0, 1])
+@pytest.mark.parametrize("structure", ["separated", "combined"])
+@pytest.mark.parametrize("focus", ["global", "user"])
+def test_no_links_give_an_empty_analysis(graph, focus, structure, interaction):
+    empty = sna.time_analysis(
+        sna.graph_to_pandas_time_series(one_commit()), focus, interaction,
+        structure)
+    usual = sna.time_analysis(
+        sna.graph_to_pandas_time_series(graph), focus, 0, structure)
+    assert len(empty) == 0
+    assert type(empty) is type(usual)
+    assert empty.index.names == usual.index.names
+    assert type(empty.index) is type(usual.index)
+    if focus == "global":
+        assert empty.index.dtype == usual.index.dtype
+    if isinstance(empty, pd.Series):
+        assert empty.dtype == usual.dtype
+        assert sna.type_stats(empty, "global") == 0
+    else:
+        # The columns are the types of the links: here there are none
+        assert list(empty.columns) == []
+        assert len(sna.type_stats(empty, "global")) == 0
