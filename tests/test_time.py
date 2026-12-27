@@ -1,0 +1,93 @@
+"""Dates in UTC, and how time_analysis counts."""
+
+import datetime
+
+import networkx as nx
+import pandas as pd
+import pytest
+from dateutil.parser import parse
+
+from platform_analysis import sna
+from platform_analysis.git import git_repo_analysis
+
+
+def commit(author, date, node):
+    return {"@node": node, "date": date, "msg": node,
+            "author": {"#text": author, "@email": "None"}}
+
+
+@pytest.fixture
+def graph():
+    """Git links in +0100 and +0200, a GitHub link with and without a zone."""
+    graph = nx.MultiDiGraph()
+    git_repo_analysis({"A": [
+        commit("Carol", "Tue, 3 Jul 2018 10:00:00 +0200", "c3"),
+        commit("Bob", "Wed, 3 Jan 2018 00:30:00 +0100", "c2"),
+        commit("Alice", "Mon, 1 Jan 2018 10:00:00 +0100", "c1")]}, graph)
+    # PyGithub 2 gives dates in UTC; PyGithub 1 gives them without a zone
+    graph.add_edge("Dave", "Alice", key="new", type="fork", endopen=2018,
+                   start=parse("2018-08-01T12:00:00+00:00"))
+    graph.add_edge("Erin", "Alice", key="old", type="fork", endopen=2018,
+                   start=datetime.datetime(2018, 8, 2, 12))
+    return graph
+
+
+# 00:30 +0100 is still the day before in UTC
+IN_UTC = {
+    "Bob": "2018-01-02 23:30", "Carol": "2018-07-03 08:00",
+    "Dave": "2018-08-01 12:00", "Erin": "2018-08-02 12:00"}
+
+
+def check(series):
+    assert str(series["start"].dt.tz) == "UTC"
+    assert {u: t.strftime("%Y-%m-%d %H:%M")
+            for u, t in zip(series["0"], series["start"])} == IN_UTC
+
+
+def test_time_series_is_in_utc(graph):
+    check(sna.graph_to_pandas_time_series(graph))
+
+
+def test_saved_graphml_is_in_utc(graph, tmp_path):
+    filename = str(tmp_path / "graph.graphml")
+    sna.save_graph(graph, filename, self_loops=True)
+    saved = nx.read_graphml(filename, force_multigraph=True)
+    assert {u: d["start"] for u, v, d in saved.edges(data=True)} == {
+        "Bob": "2018/01/02-23:30:00", "Carol": "2018/07/03-08:00:00",
+        "Dave": "2018/08/01-12:00:00", "Erin": "2018/08/02-12:00:00"}
+    # The saved file gives the same time series as the original graph
+    check(sna.graph_to_pandas_time_series(saved))
+
+
+def test_time_analysis_accepts_different_time_zones(graph):
+    series = sna.graph_to_pandas_time_series(graph)
+    result = sna.time_analysis(series, "global", 0, "separated")
+    assert result.sum().to_dict() == {"commit": 2, "fork": 2}
+
+
+def test_time_analysis_counts_moments_of_activity():
+    """One per person, moment and type: not one per link (2017 charts)."""
+    first = datetime.datetime(2018, 1, 1)
+    second = datetime.datetime(2018, 1, 2)
+    graph = nx.MultiDiGraph()
+    for person, other, kind, start in [
+            # Three links of one type at one moment: one
+            ("Alice", "Bob", "commit", first),
+            ("Alice", "Bob", "commit", first),
+            ("Alice", "Carol", "commit", first),
+            # Another type, another moment, another person: one each
+            ("Alice", "Bob", "fork", first),
+            ("Alice", "Bob", "commit", second),
+            ("Bob", "Carol", "commit", first)]:
+        graph.add_edge(person, other, type=kind, start=start, endopen=2018)
+    series = sna.graph_to_pandas_time_series(graph)
+    assert len(series) == 6
+
+    total = sna.time_analysis(series.copy(), "global", 0, "separated")
+    assert total.sum().to_dict() == {"commit": 3, "fork": 1}
+    users = sna.time_analysis(series.copy(), "user", 0, "separated")
+    assert users.loc["Alice"].sum().to_dict() == {"commit": 2, "fork": 1}
+    assert users.loc["Bob"].sum().to_dict() == {"commit": 1, "fork": 0}
+    combined = sna.time_analysis(series.copy(), "global", 0, "combined")
+    assert isinstance(combined, pd.Series)
+    assert combined.sum() == 4

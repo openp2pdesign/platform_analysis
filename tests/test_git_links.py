@@ -96,3 +96,15 @@ def test_each_person_is_labelled_with_their_own_name():
         commit("Alice", MONDAY, "c1")]})
     labels = {n: d["Label"] for n, d in graph.nodes(data=True) if "Label" in d}
     assert labels == {"Alice": "Alice", "Bob": "Bob", "Carol": "Carol"}
+
+
+def test_repeat_edits_give_one_link_per_earlier_commit():
+    graph = analyse({"A": [
+        commit("Bob", FRIDAY, "c4"),
+        commit("Alice", WEDNESDAY, "c3"),
+        commit("Bob", TUESDAY, "c2"),
+        commit("Alice", MONDAY, "c1")]})
+    assert links(graph) == [
+        ("Alice", "Alice"), ("Alice", "Bob"),
+        ("Bob", "Alice"), ("Bob", "Alice"), ("Bob", "Alice"),
+        ("Bob", "Bob")]
