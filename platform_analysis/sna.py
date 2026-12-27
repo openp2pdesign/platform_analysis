@@ -105,7 +105,8 @@ def graph_to_pandas_time_series(graph):
 
     # Convert column strings to datetimes
     time_dataframe['start'] = pd.to_datetime(time_dataframe['start'], utc=True)
-    time_dataframe['endopen'] = pd.to_datetime(time_dataframe['endopen'])
+    # endopen is a year: keep it as a number, also from a saved graph
+    time_dataframe['endopen'] = pd.to_numeric(time_dataframe['endopen'])
 
     return time_dataframe
 
