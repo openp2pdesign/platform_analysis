@@ -84,16 +84,19 @@ def get_commits_log(path):
     return all_commits
 
 
-def get_files_log(path):
+def get_files_log(path, revision="HEAD"):
     """
     Get the history of each edited file in a git repository into a dict.
 
     A renamed file is one file, with its last name. A copy is a new file, and
     so is a file that takes the name that a renamed file had before.
+
+    The history ends at the revision, for example the id of a commit.
     """
 
     # Older commits come last, also when branches have been merged
-    all_commits = read_git_log(path, '--topo-order', '--name-status', '-M')
+    all_commits = read_git_log(
+        path, '--topo-order', '--name-status', '-M', revision)
 
     # The commits of each file, and its last name
     files = []

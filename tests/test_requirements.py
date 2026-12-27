@@ -14,7 +14,8 @@ MODULES = {"PyGithub": "github", "python-dateutil": "dateutil"}
 # Modules that come with Python and are used here
 STANDARD = {
     "collections", "datetime", "email", "io", "json", "mailbox", "os", "re",
-    "shutil", "string", "subprocess", "sys", "time", "unicodedata", "urllib",
+    "shutil", "string", "subprocess", "sys", "tempfile", "time", "types",
+    "unicodedata", "urllib",
     "uuid", "warnings"}
 
 

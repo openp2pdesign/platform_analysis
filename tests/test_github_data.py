@@ -79,6 +79,8 @@ def test_everything_is_in_one_file(server, filename):
     assert first["mergedAt"].startswith("2018-03-20T12:00:00")
     assert (second["mergedAt"], second["mergedBy"]) == (None, None)
     assert second["assignees"] == ["Carol"]
+    assert [each["isPullRequest"] for each in data["issues"]] == [
+        False, False, True, True]
 
 
 def test_accounts_have_their_type(server, filename):
@@ -121,7 +123,19 @@ def test_few_requests(server, filename):
     # One for each list and an empty page at its end, the repository, its
     # branch, the merged pull request and the two other commits
     assert len(server.requests) <= 2 * 11 + 5
-    assert not [path for path in server.requests if "/users/" in path]
+    # Never one request for each issue, comment, fork or person
+    assert [path for path in server.requests if any(
+        letter.isdigit() for letter in path)] == ["/pulls/3"]
+
+
+def test_an_error_on_one_element_keeps_the_list(server, filename):
+    server.status["/pulls/3"] = 404
+    data = read(filename)
+    assert "who merged the pull request 3 (404)" in data["notRead"]
+    assert [each["mergedBy"] for each in data["pulls"]] == [None, None]
+    assert data["pulls"][0]["mergedAt"] is not None
+    types = [d["type"] for u, v, d in count(data).edges(data=True)]
+    assert types.count("created a pull request") == 2
 
 
 def test_a_finished_file_is_not_read_again(server, filename):
@@ -201,7 +215,7 @@ def test_what_could_not_be_read_is_said_at_the_end(server, filename):
         data = github_data.read_repository("Olivia/repo", filename)
     said = str(found[-1].message)
     assert "collaborators" in said and "bbb" in said
-    assert data["notRead"] == ["collaborators (403)", "commit bbb (404)"]
+    assert data["notRead"] == ["commit bbb (404)", "collaborators (403)"]
     with pytest.warns(UserWarning) as found:
         github_data.repository_network(data)
     said = str(found[-1].message)

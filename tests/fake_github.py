@@ -109,6 +109,8 @@ class FakeGitHub:
             "id": 100 + number, "number": number, "title": "T%d" % number,
             "url": REPO + "/issues/%d" % number, "user": user(login),
             "body": body, "created_at": day(date), "state": "open",
+            "html_url": "https://github.com/Olivia/repo/%s/%d" % (
+                "pull" if pull else "issues", number),
             "assignees": [user(login) for login in assignees],
             "assignee": user(assignees[0]) if assignees else None}
         if pull:
