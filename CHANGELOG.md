@@ -13,6 +13,7 @@ What usually changes:
 | | v0.2 and v0.31 | Now | Why |
 |---|---|---|---|
 | Commit links | too few | more | the link to the commit just before was always missing, so a file changed only twice gave no link |
+| Commit links of renamed files | some counted twice | counted once | the history was read with the old and the new name |
 | Message and id of commit links | from the earlier commit | from the later commit, like the date | the two commits were mixed |
 | Names of people (`Label`) | sometimes the name of another person | their own name | wrong label |
 | Mentions | too many or too few | one for each person in each message | they were counted once for each earlier comment, only if followed by punctuation, and never in the first message |
@@ -37,7 +38,10 @@ Git:
 - Commits are sorted by their date, also in different time zones, and not by their place in the history.
 - Each person is labelled with their own name.
 - The files of the first commit of a repository are read.
-- `get_commits_log` and `utils.convert_log_to_dict` work on Python 3.
+- A renamed file is one file: its history counts once. Before, it counted with the old name and again with the new one. A copy is a new file.
+- Files with any letters in their name (è, ñ, 日本) give links.
+- Any character in names and messages is accepted. Before, a `"` in the name of an author stopped the analysis.
+- `get_commits_log` works on Python 3.
 
 GitHub:
 
@@ -57,8 +61,13 @@ Time:
 
 - Mentions are read from the text of issues and of their comments, not only from the title. The `msg` of these links is now the text of the comment, not the title of the issue.
 - The dates of the time series and of the saved GraphML file are in UTC. GraphML files saved with older versions have local times, but are read as UTC: save them again from the original data.
-- Python 3.9, pandas 2.2.2 and networkx 3.2, or later versions, are needed.
+- Python 3.12 or later is needed, with recent versions of all the packages (see `requirements.txt`).
+- `git.get_files_log` gives each renamed file only once, with its last name.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
+
+### Removed
+
+- The module `utils` and the function `git.convert_log_to_dict`. They read the log of Git as JSON, which is not used any more. The package `splitstream` is not needed any more.
 
 ### Added
 
