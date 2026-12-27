@@ -69,35 +69,13 @@ def get_commits_log(path):
     """
 
     # Get the log
-    all_commits = read_git_log(path)
+    all_commits = read_git_log(path, '--name-status', '--no-renames')
 
-    # Do a diff-tree for each commit
+    # Describe the files like hg and svn
     for i in all_commits:
-
-        # Get the log of the files for the current commit
-        git_commit_files_log = subprocess.check_output(
-            ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
-             '--root', i["@node"]],
-            cwd=path).decode('utf-8')
-
-        # Split the output in a list of files
-        current_files_list = [
-            line for line in git_commit_files_log.split('\n')
-            if line.strip() != ''
-        ]
-
-        # Create an empty dict for files for the current commit
-        i["paths"] = {}
-
-        # Cycle through each file changed in the current commit
-        for k, j in enumerate(current_files_list):
-            # Split action and filename, and save them as a dict
-            each_file_info = j.split('\t')
-
-            i["paths"][k] = {
-                "@action": each_file_info[0],
-                "#text": each_file_info[1]
-            }
+        i["paths"] = {
+            k: {"@action": action, "#text": name}
+            for k, (action, name) in enumerate(i["paths"])}
 
     # Format the log like hg and svn
     all_commits = {"log": {"logentry": all_commits}}
@@ -112,32 +90,15 @@ def get_files_log(path):
     """
 
     # Get the log
-    all_commits = read_git_log(path)
+    all_commits = read_git_log(path, '--name-status', '--no-renames')
 
     # Create a list of edited files
     edited_files = []
 
-    # Do a diff-tree for each commit
     for i in all_commits:
-
-        # Get the log of the files for the current commit
-        git_commit_files_log = subprocess.check_output(
-            ['git', 'diff-tree', '--no-commit-id', '--name-status', '-r',
-             '--root', i["@node"]],
-            cwd=path).decode('utf-8')
-
-        # Split the output in a list of files
-        current_files_list = [
-            line for line in git_commit_files_log.split('\n')
-            if line.strip() != ''
-        ]
-
-        # Cycle through each file changed in the current commit
-        for k, j in enumerate(current_files_list):
-            # Split action and filename, and save them as a dict
-            each_file_info = j.split('\t')
-            if each_file_info[1] not in edited_files:
-                edited_files.append(each_file_info[1])
+        for action, name in i["paths"]:
+            if name not in edited_files:
+                edited_files.append(name)
 
     # Get the log of each file in the history
     git_all_files_log = {}
