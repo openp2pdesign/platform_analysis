@@ -163,3 +163,39 @@ def test_no_links_give_an_empty_analysis(graph, focus, structure, interaction):
         # The columns are the types of the links: here there are none
         assert list(empty.columns) == []
         assert len(sna.type_stats(empty, "global")) == 0
+
+
+# Results for each user
+
+def test_combined_for_each_user(graph):
+    series = sna.graph_to_pandas_time_series(graph)
+    separated = sna.time_analysis(series.copy(), "user", 0, "separated")
+    combined = sna.time_analysis(series.copy(), "user", 0, "combined")
+    assert isinstance(combined, pd.Series)
+    assert combined.index.names == ["users", "time"]
+    assert combined.to_dict() == separated.sum(axis=1).to_dict()
+    # Bob has a commit, and Dave a fork: one moment each
+    assert combined["Bob"].sum() == combined["Dave"].sum() == 1
+
+
+def test_type_stats_for_each_user():
+    graph = nx.MultiDiGraph()
+    for day, person, kind in [
+            (1, "Alice", "commit"), (2, "Alice", "commit"),
+            (2, "Alice", "fork"), (1, "Bob", "commit")]:
+        graph.add_edge(person, "Carol", type=kind, endopen=2018,
+                       start=datetime.datetime(2018, 1, day))
+    series = sna.graph_to_pandas_time_series(graph)
+    users = sna.time_analysis(series.copy(), "user", 0, "separated")
+    stats = sna.type_stats(users, "user")
+    assert {user: each.to_dict() for user, each in stats.items()} == {
+        "Alice": {"commit": 2, "fork": 1}, "Bob": {"commit": 1, "fork": 0}}
+    combined = sna.time_analysis(series.copy(), "user", 0, "combined")
+    assert sna.type_stats(combined, "user") == {"Alice": 3, "Bob": 1}
+
+
+@pytest.mark.parametrize("structure", ["separated", "combined"])
+def test_type_stats_for_each_user_without_links(structure):
+    empty = sna.time_analysis(
+        sna.graph_to_pandas_time_series(one_commit()), "user", 0, structure)
+    assert sna.type_stats(empty, "user") == {}
