@@ -99,9 +99,9 @@ def graph_to_pandas_time_series(graph):
 
     # Convert list to full dataframe
     time_dataframe = pd.concat(rows_list, axis=0)
-    time_dataframe.rename(columns={0: "0", 1: "1", 2: 'node', 3: 'msg',
-                      4: 'type', 5: 'endopen', 6: 'start',
-                      7: 'value'}, inplace=True)
+    time_dataframe = time_dataframe.rename(columns={
+        0: "0", 1: "1", 2: 'node', 3: 'msg', 4: 'type', 5: 'endopen',
+        6: 'start', 7: 'value'})
 
     # Convert column strings to datetimes
     time_dataframe['start'] = pd.to_datetime(time_dataframe['start'], utc=True)
