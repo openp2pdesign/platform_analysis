@@ -13,7 +13,6 @@ setup(
     install_requires=[
         "PyGithub",
         "networkx",
-        "requests",
         "python-dateutil",
         "splitstream",
         "xmltodict",
