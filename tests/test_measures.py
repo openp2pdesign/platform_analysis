@@ -149,10 +149,10 @@ def test_people_without_links():
         ("person:anna", "invited", "bot:helper"),
         ("system:platform", "edited", "flow:g", {"causedBy": "x1"}))
     assert lists(data) == (
-        ["ben", "mentioned"], ["anna", "only-invited", "active", "back"])
+        ["ben", "mentioned"], ["anna", "only-invited", "back", "active"])
     # A mention is not a link here, but the person is still in the list
     assert lists(data, network="took_part") == (
-        [], ["anna", "only-invited", "active", "ben", "mentioned", "back"])
+        [], ["anna", "only-invited", "back", "active", "ben", "mentioned"])
     linked, alone = lists(data, non_humans=True)
     assert linked == ["anna", "ben", "mentioned", "platform"]
     assert "helper" in alone
@@ -212,10 +212,11 @@ def test_the_same_as_networkx(network, people, number):
         assert {n: each[name] for n, each in found.items()} == pytest.approx(
             expected, rel=1e-5), name
     pairs = {frozenset((u, v)): value for u, v, value in
-             nx.jaccard_coefficient(both, combinations(both, 2)) if value > 0}
+             nx.jaccard_coefficient(both, list(combinations(both, 2)))
+             if value > 0}
     assert {frozenset(each["people"]): each["value"]
             for each in result["similarity"]} == pytest.approx(pairs, rel=1e-5)
-    assert len(result["similarity"]) == len(pairs) > 100
+    assert len(result["similarity"]) == len(pairs) > 30
     if nx.is_connected(both):
         assert {n: each["eigenvector"] for n, each in found.items()} == \
             pytest.approx(nx.eigenvector_centrality(

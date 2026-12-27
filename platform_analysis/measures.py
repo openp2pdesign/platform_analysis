@@ -240,3 +240,146 @@ def similarity(both):
         number / (degree[first] + degree[second] - number)))
         for first, second, number in zip(
             common.row.tolist(), common.col.tolist(), common.data.tolist())]
+
+
+# The result
+
+def network_results(data, network="answered", kinds="all", non_humans=False,
+                    resolution=1, since=None, until=None, periods=(),
+                    details_in_periods=False):
+    """
+    The measures of a network of people, from a list of actions (see
+    actions.read_openmeta_actions), as a dict ready for JSON. The network is
+    "answered" or "took_part", see actions.people_network. Links to oneself do
+    not count.
+
+    - kinds: "all", or only the links of "discussions" or of "changes".
+    - non_humans: True to have also bots, things that act, the platform and
+      outside services.
+    - resolution: of the communities, as in Gephi. Lower than 1 gives more and
+      smaller communities.
+    - since, until: only the links of a period, see actions.people_network.
+    - periods: more periods to calculate, as pairs of since and until, for
+      example [("2026-03-01", "2026-03-31"), ("2026-04-01", None)]. They have
+      no communities and no similarity, unless details_in_periods is True.
+
+    The result has the format "openmeta-network", version 0.1, explained in
+    the documentation. It has the ids or the codes of the file, and never the
+    usernames. The same input always gives the same result.
+    """
+
+    if kinds not in ("all", "discussions", "changes"):
+        raise ValueError(
+            "The kinds of links %r are not one of all, discussions, changes"
+            % (kinds,))
+    if (isinstance(resolution, bool) or
+            not isinstance(resolution, (int, float)) or
+            not 0 < resolution < float("inf")):
+        raise ValueError("The resolution should be a number above 0, but it "
+                         "is %r" % (resolution,))
+    for each in periods:
+        if not isinstance(each, (list, tuple)) or len(each) != 2:
+            raise ValueError("A period should be a pair of since and until, "
+                             "but it is %r" % (each,))
+    # Before the slow part: a wrong date stops here
+    moments = [actions.period(*each) for each in periods]
+    first, last = actions.period(since, until)
+
+    # The links of all the history: each period only chooses some of them
+    graph = actions.people_network(
+        data, non_humans=non_humans, network=network)
+    links = [link for link in list_links(graph) if kinds in ("all", link[2])]
+    people = list_people(data, non_humans)
+    # Who was removed and never acted, but has a link
+    for node, attributes in graph.nodes(data=True):
+        people.setdefault(node, {
+            "kind": attributes["kind"], "id": node.split(":", 1)[1]})
+
+    def part(pair, first, last, details):
+        chosen = [link for link in links if first <= link[3] <= last]
+        return {"period": {
+            "since": first.isoformat() if pair[0] else None,
+            "until": last.isoformat() if pair[1] else None},
+            **one_period(people, chosen, graph.is_directed(),
+                         resolution if details else None)}
+
+    return {
+        "format": "openmeta-network", "formatVersion": "0.1",
+        "network": network, "directed": graph.is_directed(),
+        "counting": graph.graph["counting"], "kinds": kinds,
+        "nonHumans": bool(non_humans), "resolution": resolution,
+        **part((since, until), first, last, True),
+        "periods": [part(pair, *each, details_in_periods)
+                    for pair, each in zip(periods, moments)]}
+
+
+def one_period(people, links, directed, resolution):
+    """
+    The people, the links and the similarity of one period. Without a
+    resolution, there are no communities and no similarity.
+    """
+
+    linked = {node for link in links for node in link[:2]}
+    names = [node for node in people if node in linked]
+    numbers = {node: number for number, node in enumerate(names)}
+    pairs = [(numbers[link[0]], numbers[link[1]]) for link in links]
+
+    graph = nx.DiGraph() if directed else nx.Graph()
+    both = nx.Graph()
+    for network in (graph, both):
+        network.add_nodes_from(range(len(names)))
+    graph.add_edges_from(pairs)
+    for first, second in pairs:
+        weight = both.get_edge_data(first, second, {"weight": 0})["weight"]
+        both.add_edge(first, second, weight=weight + 1)
+
+    found = measure_people(graph, both, pairs) if names else []
+    groups, similar = {}, None
+    if resolution is not None:
+        groups = communities(both, resolution) if names else {}
+        similar = [{"people": [names[first], names[second]], "value": value}
+                   for first, second, value in (
+                       similarity(both) if names else [])]
+    # Counts are 0, and what cannot be calculated is null
+    nothing = {key: None for key in MEASURES}
+    nothing.update(degree=0, interactions=0, community=None)
+    if directed:
+        nothing.update(given=0, received=0)
+    return {
+        "people": [{"node": node, **identity(people[node]), **found[number],
+                    "community": groups.get(number)}
+                   for number, node in enumerate(names)],
+        "withoutLinks": [{"node": node, **identity(thing), **nothing}
+                         for node, thing in people.items()
+                         if node not in linked],
+        "links": join_links(names, numbers, links), "similarity": similar}
+
+
+def identity(thing):
+    return {"id": thing["id"], "kind": thing["kind"]}
+
+
+def join_links(names, numbers, links):
+    """
+    One link for each pair of people and kind of link. The two numbers are the
+    links from the first person to the second, and from the second to the first.
+    """
+
+    found = {}
+    for first, second, kind, date in links:
+        first, second = numbers[first], numbers[second]
+        pair = min(first, second), max(first, second)
+        link = found.setdefault(
+            (*pair, ORDER.index(kind)), {"numbers": [0, 0], "dates": []})
+        link["numbers"][0 if first == pair[0] else 1] += 1
+        link["dates"].append(date)
+    return [{
+        "people": [names[first], names[second]], "kind": ORDER[kind],
+        "numbers": link["numbers"], "first": in_utc(min(link["dates"])),
+        "last": in_utc(max(link["dates"]))}
+        for (first, second, kind), link in sorted(
+            found.items(), key=lambda item: item[0])]
+
+
+def in_utc(date):
+    return date.astimezone(datetime.timezone.utc).isoformat()
