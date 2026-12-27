@@ -227,8 +227,9 @@ def git_repo_analysis(git_files_log, graph):
 
             # Look for the interactions with all the previous commits
             for t in range(j):
-                first_actor = sorted_file_history[t]["author"]
-                second_actor = sorted_file_history[j]["author"]
+                # From the later committer to the earlier one
+                first_actor = sorted_file_history[j]["author"]
+                second_actor = sorted_file_history[t]["author"]
                 # Add the nodes of the edge
                 graph.add_node(first_actor, Label=first_actor)
                 graph.add_node(first_actor, Label=second_actor)
