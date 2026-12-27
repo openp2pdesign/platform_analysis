@@ -268,19 +268,18 @@ def pull_requests_analysis(repository, graph):
 
             # Add edge from owner to assignee
             if i.assignee is not None:
-                if i.assignee not in graph.nodes():
-                    get_users(
-                        element=i.assignee,
-                        user_type="pull request assignee",
-                        graph=graph)
-                    get_users(
-                        element=i.assignee,
-                        user_type="pull request assignee",
-                        graph=local_graph)
+                get_users(
+                    element=i.assignee,
+                    user_type="pull request assignee",
+                    graph=graph)
+                get_users(
+                    element=i.assignee,
+                    user_type="pull request assignee",
+                    graph=local_graph)
                 edge_key += 1
                 graph.add_edge(
                     repository.owner.login,
-                    i.assignee,
+                    i.assignee.login,
                     key=edge_key,
                     node=i.id,
                     msg=i.title,
