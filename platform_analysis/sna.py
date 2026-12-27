@@ -30,12 +30,13 @@ def to_utc(date):
 
 def save_graph(graph, filename, self_loops):
     """
-    Transform date on a graph to string and save as a graphml file
+    Transform date on a graph to string, in UTC, and save as a graphml file.
+    If self_loops is False, remove the links from a person to themselves.
     """
 
     for u, v, key, attr in graph.edges(data=True, keys=True):
-        if type(attr["start"]) is datetime.datetime:
-            attr["start"] = attr["start"].strftime('%Y/%m/%d-%H:%M:%S')
+        if isinstance(attr["start"], datetime.datetime):
+            attr["start"] = to_utc(attr["start"]).strftime('%Y/%m/%d-%H:%M:%S')
         attr["endopen"] = str(attr["endopen"])
 
     if self_loops is False:
