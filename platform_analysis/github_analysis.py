@@ -8,7 +8,6 @@
 #
 
 import re
-import string
 
 from github import Github
 
@@ -35,6 +34,76 @@ def check_none(value_to_check):
     """
 
     return value_to_check if value_to_check is not None else "None"
+
+
+def remove_code_and_quotes(text):
+    """
+    Remove from a Markdown text what its author did not write as a message:
+    blocks of code, inline code and quoted lines (starting with ">").
+    """
+
+    text = text.replace("\r\n", "\n")
+    # Blocks between ``` or ~~~, up to the end of the text if never closed
+    text = re.sub(
+        r"^[ \t]*(`{3,}|~{3,})[^`\n]*\n.*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)",
+        " ", text, flags=re.MULTILINE | re.DOTALL)
+
+    lines = []
+    in_list = False
+    in_code = False
+    after_blank = True
+    for line in text.split("\n"):
+        if line.strip() == "":
+            after_blank = True
+            lines.append("")
+            continue
+        # Blocks of code can also be indented after an empty line, but in a
+        # list the indentation only continues the same item
+        indented = re.match(r" {4}| {0,3}\t", line) is not None
+        in_code = indented and not in_list and (after_blank or in_code)
+        if not indented:
+            if re.match(r" {0,3}([-*+]|\d+[.)])\s", line):
+                in_list = True
+            elif after_blank and not line.startswith(" "):
+                in_list = False
+        after_blank = False
+        if not in_code and not line.lstrip().startswith(">"):
+            lines.append(line)
+    text = "\n".join(lines)
+
+    # Inline code: the same number of ` on both sides, in one paragraph
+    return re.sub(
+        r"(?<!`)(`+)(?!`)(?:(?!\n\n).)+?(?<!`)\1(?!`)", " ", text,
+        flags=re.DOTALL)
+
+
+def find_mentions(text):
+    """
+    Return the list of GitHub usernames mentioned with @username in a text.
+
+    A username has letters, digits and single hyphens, up to 39 characters.
+    E-mail and web addresses, code, quoted lines, teams (@org/team) and
+    packages (@types/node) are not mentions of people.
+    """
+
+    text = remove_code_and_quotes(text)
+    # Web addresses, with or without http://
+    text = re.sub(
+        r"(?:\b[a-z][a-z0-9+.-]*://|\bwww\.|"
+        r"(?<![\w@.-])(?:[a-z0-9-]+\.)+[a-z]{2,}/)"
+        r"(?:\([^\s()<>]*\)|[^\s()<>])*",
+        " ", text, flags=re.IGNORECASE)
+    # Underscores used for _emphasis_
+    text = re.sub(r"(?<!\w)_+(?=@)", " ", text)
+
+    # Before a mention there is no word (e-mail addresses); after it there is
+    # no other word, address, domain, team or package
+    words = re.findall(
+        r"(?<![\w@+%])@([A-Za-z0-9-]+)(?![A-Za-z0-9-]|_*[^\W_]|@|\.\w|/\w)", text)
+    # Final hyphens are punctuation
+    words = [word.rstrip("-") for word in words]
+    return [word for word in words if len(word) <= 39 and
+            re.fullmatch(r"[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", word)]
 
 
 def github_login(username, token):
@@ -431,35 +500,17 @@ def comments_analysis(discussion, graph, comment_type):
             # removed msg=f["msg"],
 
         # Check if there are any username mentions in the body of each
-        # comment, and add an edge if there are any
-        message_body = f["msg"]
-        message_body_split = message_body.split()
-        for word in message_body_split:
-            # If the word is an username...
-            if "@" in word:
-                # Check that it is a username and not an e-mail address
-                email_check = re.findall(r'[\w\.-]+@[\w\.-]+', word)
-                # If it is not an e-mail address but an username, add an
-                # edge
-                if len(email_check) == 0:
-                    # Remove the @ mention char
-                    word = re.sub(r'@', "", word)
-                    # Remove strange punctuation at the end, if any
-                    if len(word) != 0 and word[-1] in string.punctuation:
-                        word = word[:-1]
-                    # If the username is a word longer than 0 chars, then
-                    # create an edge from the issue comment author to the
-                    # mentioned username
-                    if len(word) != 0:
-                        edge_key += 1
-                        graph.add_edge(
-                            f["author"]["#text"], word, key=edge_key,
-                            type="comment mention", start=f["date"],
-                            endopen=datetime.datetime.now().year)
-                        local_graph.add_edge(
-                            f["author"]["#text"], word, key=edge_key,
-                            type="comment mention", start=f["date"],
-                            endopen=datetime.datetime.now().year)
+        # comment, and add an edge from its author if there are any
+        for word in find_mentions(f["msg"] or ""):
+            edge_key += 1
+            graph.add_edge(
+                f["author"]["#text"], word, key=edge_key,
+                type="comment mention", start=f["date"],
+                endopen=datetime.datetime.now().year)
+            local_graph.add_edge(
+                f["author"]["#text"], word, key=edge_key,
+                type="comment mention", start=f["date"],
+                endopen=datetime.datetime.now().year)
 
     return local_graph
 
