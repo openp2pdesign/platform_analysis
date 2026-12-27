@@ -172,6 +172,11 @@ def get_files_log(path):
 def git_repo_analysis(git_files_log, graph):
     """
     The main function of SNA for a git repo.
+
+    Each commit to a file adds one link to every earlier commit to the same
+    file, from the later person to the earlier one. Repeat edits therefore
+    give several links between the same people, and links from a person to
+    themselves (sna.save_graph can remove them with self_loops=False).
     """
 
     # For each file, check its history and connect committers based on
