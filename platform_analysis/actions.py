@@ -53,6 +53,10 @@ def read_openmeta_actions(filename):
             "%s: this version of platform_analysis reads version %s of the "
             "format, but the file has version %r" % (
                 filename, " or ".join(VERSIONS), data.get("formatVersion")))
+    # Files do not have the name of the product yet, but they could
+    if not isinstance(data.get("product") or "", str):
+        raise ValueError("%s: the product should be a name, but it is %r" % (
+            filename, data["product"]))
     if not isinstance(data.get("actions"), list):
         raise ValueError("%s has no list of actions" % filename)
 
@@ -154,8 +158,10 @@ class Names:
         self.actions = {action["id"]: action for action in data["actions"]}
         self.people = {person["id"]: person.get("username")
                        for person in data.get("people") or []}
-        # Without the name of the product, use the name of the platform
-        self.product = product or data.get("source") or "Platform"
+        # The option comes first, then the name in the file. Without them,
+        # use the name of the platform
+        self.product = (product or data.get("product") or
+                        data.get("source") or "Platform")
 
     def of(self, thing):
         """The name of a node. Bots and things only have their id."""
@@ -233,7 +239,8 @@ def people_network(data, non_humans=False, product=None):
     Only people are in the network, unless non_humans is True: then there are
     also bots, things that act, the platform and outside services. The product
     is the name of the app, for the name of its platform: "OpenMetaDesign"
-    gives "OpenMetaDesign Actor". Bots and things have their own id as name.
+    gives "OpenMetaDesign Actor". Without it, the name is the product in the
+    file, if there is one, or the platform. Bots and things have their own id as name.
     """
 
     graph = nx.MultiDiGraph()
