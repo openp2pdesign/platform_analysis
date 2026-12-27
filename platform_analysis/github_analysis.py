@@ -253,7 +253,7 @@ def pull_requests_analysis(repository, graph):
                     key=edge_key,
                     node=i.id,
                     msg=i.title,
-                    type="merged pull request",
+                    type="created a pull request",
                     start=i.created_at,
                     endopen=datetime.datetime.now().year)
                 local_graph.add_edge(
