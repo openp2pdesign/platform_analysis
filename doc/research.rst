@@ -25,8 +25,6 @@ https://doi.org/10.1080/14606925.2017.1352869
 
    </div>
 
-.. raw:: html
-
 Or download the :download:`BibTeX file <dfn.bib>`
 
 Check also this post_ for an introduction to the paper.
