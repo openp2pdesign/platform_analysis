@@ -4,6 +4,14 @@ platform\_analysis package
 Submodules
 ----------
 
+platform\_analysis\.actions module
+----------------------------------
+
+.. automodule:: platform_analysis.actions
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 platform\_analysis\.git module
 ------------------------------
 

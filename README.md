@@ -29,7 +29,8 @@ In **GitHub issues**, each person is linked (a) to everyone who wrote before in 
 | Discourse | partly: one topic works, a whole site does not |
 | Twitter | partly: needs version 1.1 of the Twitter API, not tested with the real service |
 | Mailman | planned: the old code does not run on Python 3 |
-| OpenMetaDesign, YouTube, GitLab, BitBucket | planned: there is no code yet |
+| OpenMetaDesign | works, from the list of actions that the platform gives for a project |
+| YouTube, GitLab, BitBucket | planned: there is no code yet |
 
 The page [How interactions are counted](doc/interactions.rst) explains the rules, the figures and the limits for each platform.
 

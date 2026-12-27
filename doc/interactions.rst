@@ -43,10 +43,10 @@ This page has one section for each platform, with a figure, the rule in words, a
      - Partly
      - The network of followers is there, but it needs an old version of the Twitter API.
    * - OpenMetaDesign
-     - Planned
-     - There is no code yet.
+     - Works
+     - Reads the list of actions that the platform gives for a project.
 
-The code for Git and GitHub has automatic tests with small invented data. The rules for both come from Menichinelli (2017), see :doc:`research`.
+The code for Git, GitHub and OpenMetaDesign has automatic tests with small invented data. The rules for Git and GitHub come from Menichinelli (2017), see :doc:`research`.
 
 
 Rules for all the platforms
@@ -208,7 +208,53 @@ OpenMetaDesign
 
 **Rule.** (a) Each person who writes is linked to the author of every earlier message in the discussion. (b) Who mentions a person is linked to that person. (c) Who replies to a message is linked to its author. (d) Who invites a person is linked to that person. (e) Who changes an item is linked to who changed it before. (f) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person.
 
-**Today: planned.** There is no code yet.
+**Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds two networks from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
+
+.. code-block:: python
+
+   from platform_analysis import actions, sna
+
+   data = actions.read_openmeta_actions("actions-example.json")
+
+   # Only people
+   people = actions.people_network(data)
+   # People and non-humans
+   everyone = actions.people_network(
+       data, non_humans=True, product="OpenMetaDesign")
+   # People, non-humans and things
+   full = actions.full_network(data, product="OpenMetaDesign")
+
+   for first, second, link in everyone.edges(data=True):
+       print(link["actor"], "-", link["type"], "-", everyone.nodes[second]["Label"])
+
+   series = sna.graph_to_pandas_time_series(full)
+   sna.save_graph(full, "full.graphml", self_loops=True)
+
+You can try it with the file ``tests/data/actions-example.json`` of the source code. The last two lines that it prints are::
+
+   OpenMetaDesign Actor (activity deleted) - changed the same item after - ben
+   OpenMetaDesign Actor (activity deleted) - acted because of - ben
+
+**The network of people** follows the figure. The types of its links are the words in the figure, and also *removed*, when a person is removed from a project. To change an item is to create, edit, move or delete it, and the project itself is an item too. A reply gives two links: *replied to* and *joined the discussion after*. Without ``non_humans=True`` there are only people, and no (f).
+
+**The full network** has people, non-humans and things (the project, its items and the discussions) as nodes. The type of a link is what was done: *created*, *edited*, *moved*, *deleted*, *commented*, *invited* or *removed*. There are also *mentioned*, *replied to*, *acted because of*, and one link *about* from each discussion to its item.
+
+Nodes have a ``kind`` and a ``Label``:
+
+* The name of a node is its kind and its id, for example ``person:anna`` or ``activity:act1``, so that things of different kinds never mix.
+* The label of a person is the username, or the code if the file has codes. A deleted account has its id.
+* The kind of a non-human is ``system``. Its label is the name of the product and *Actor*. The file does not have the name of the product: without the option ``product``, it is the name of the platform.
+* Things only have their id, because the file has no titles.
+
+Links have the name of who acts in ``actor``. For a non-human there is also the context, which is what made it act: *OpenMetaDesign Actor (activity deleted)*. Outside services keep their own name: *Google Actor (address changed)*.
+
+Limits:
+
+* The date of an edit that was saved several times is the date of the last save.
+* The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` gives a warning.
+* A reply to a message that is not in the file gives no *replied to* link.
+* OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no (c).
+* The time series functions need at least one link.
 
 
 YouTube, GitLab and BitBucket
