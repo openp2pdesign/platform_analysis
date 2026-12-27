@@ -252,9 +252,14 @@ def clean_graph(graph):
     return graph
 
 
-def github_analysis(repository, username, userlogin, token, path):
+def github_analysis(repository, username, userlogin, token, path, graph=None):
     """
     Analyse a specific repository. Get the GitHub token from https://github.com/settings/tokens
+
+    Each analysis starts with an empty network. To join several repositories
+    in one network, give the same graph to each analysis.
+
+    To keep the data, or to analyse it more than once, see github_data.
     """
 
     # Log in to GitHub
@@ -264,10 +269,16 @@ def github_analysis(repository, username, userlogin, token, path):
 
     # Graph creation
     global global_graph
+    global_graph = nx.MultiDiGraph() if graph is None else graph
+    not_read.clear()
     repo_analysis(repository=repository_object, path=path, graph=global_graph)
     fork_analysis(repository=repository_object, graph=global_graph)
     pull_requests_analysis(repository=repository_object, graph=global_graph)
     clean_graph(graph=global_graph)
+    if not_read:
+        warnings.warn("%s was read, except: %s" % (
+            repository_object.full_name, "; ".join(describe_not_read())),
+            stacklevel=2)
 
     return global_graph
 
@@ -691,6 +702,7 @@ def repo_analysis(repository, path, graph):
 
     # Add an edge from the owner to the repo, to mark the creation of the repo
     graph.add_node(repository.full_name, kind="repository")
+    edge_key += 1
     graph.add_edge(
         repository.owner.login,
         repository.full_name,
@@ -698,7 +710,6 @@ def repo_analysis(repository, path, graph):
         type="repository creation",
         start=repository.created_at,
         endopen=datetime.datetime.now().year)
-    edge_key += 1
 
     # Add the repo watchers to the graph
     for i in list_people(repository, "stargazers"):
