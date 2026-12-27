@@ -2,6 +2,7 @@
 setup.cfg
 setup.py
 platform_analysis/__init__.py
+platform_analysis/actions.py
 platform_analysis/git.py
 platform_analysis/github_analysis.py
 platform_analysis/hg.py
