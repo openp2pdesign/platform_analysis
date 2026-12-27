@@ -92,6 +92,8 @@ Time:
   - With `since` and `until` there are only the links of a period. They are calculated on the whole history.
   - Each network says which rule it uses, also in the saved GraphML file.
 - `github_data.discussions_network` gives `took_part` for the discussions of issues and pull requests of GitHub. **To compare platforms, use `took_part` on both.** The other results of Git and GitHub do not change.
+- The module `measures`: from a network of people to the results for a view, as a dict for JSON in the format `openmeta-network` 0.1. It has the measures of each person (degree, interactions, betweenness, PageRank, closeness, eigenvector), the communities (Louvain, with the resolution of Gephi), the similarity of each pair (Jaccard), and many periods in one request.
+- The package `scipy` is needed.
 - The time series accept undirected networks, and keep who acts in the first column.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
