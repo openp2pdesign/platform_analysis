@@ -501,7 +501,12 @@ def comments_analysis(discussion, graph, comment_type):
 
         # Check if there are any username mentions in the body of each
         # comment, and add an edge from its author if there are any
+        mentioned = set()
         for word in find_mentions(f["msg"] or ""):
+            # Each person counts once in each message
+            if word.lower() in mentioned:
+                continue
+            mentioned.add(word.lower())
             edge_key += 1
             graph.add_edge(
                 f["author"]["#text"], word, key=edge_key,
