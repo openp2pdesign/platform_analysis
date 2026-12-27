@@ -11,20 +11,16 @@ setup(
     name='platform_analysis',
     packages=['platform_analysis'],
     install_requires=[
-        "decorator",
         "PyGithub",
         "networkx",
         "requests",
         "python-dateutil",
-        "six",
         "splitstream",
         "xmltodict",
         "pandas",
-        "datetime",
         "pydiscourse",
         "ratelimit",
-        "twitter",
-        "pathlib"
+        "twitter"
     ],
     version='0.31',
     description='A Python library for Social Network Analysis of online collaboration platforms and tools like Twitter, YouTube and Git, Hg, SVN, GitHub, GitLab, BitBucket repositories',
