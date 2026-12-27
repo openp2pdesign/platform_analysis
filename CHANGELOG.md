@@ -72,6 +72,7 @@ Time:
 
 ### Added
 
+- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives a network of people, with non-humans as an option, and a full network of people, non-humans and things. Git and GitHub do not use it yet: their results do not change.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
 - The configuration of Read the Docs, `.readthedocs.yaml`.
