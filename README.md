@@ -56,6 +56,13 @@ python -m pytest
 
 [http://platform-analysis.readthedocs.io/en/latest/](http://platform-analysis.readthedocs.io/en/latest/)
 
+To build it on your computer you need Python 3.13 or later (for Sphinx) and [pandoc](https://pandoc.org/):
+
+```
+pip install . -r doc/readthedocs-requirements.txt
+python -m sphinx doc doc/_build/html
+```
+
 ## How to cite
 
 For the method, cite the article:
