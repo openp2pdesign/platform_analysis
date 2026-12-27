@@ -20,7 +20,7 @@ This page has one section for each platform, with a figure, the rule in words, a
      - In short
    * - Git
      - Works
-     - Links between people who changed the same file. Some file names and author names have limits.
+     - Links between people who changed the same file.
    * - GitHub issues
      - Works
      - Discussions and mentions.
@@ -81,12 +81,14 @@ Git
 
 **Today: works.** Use ``git.git_local_repo_analysis`` for a folder on your computer, or ``git.git_remote_repo_analysis`` for an address. They work with any Git repository, on any website, but they only read the commits. They need Linux or macOS.
 
-Limits:
+What counts as the same file:
 
-* If a file was renamed, the commits before the new name are read twice, with the old name and with the new one. Their links count twice.
-* Files with letters such as *è* or *ñ* in their name give no links.
-* If the name of an author contains the character ``"``, the analysis stops with an error.
-* People are recognised by their name in Git. The same person with two names is two people.
+* A renamed file is one file: its history continues with the new name. Git decides what is a rename: usually, when at least half of the content is the same.
+* A copy is a new file. Its history starts with the copy.
+* A new file that takes the old name of a renamed file is another file.
+* A file that is deleted and comes back with the same name is the same file.
+
+Limit: people are recognised by their name in Git. The same person with two names is two people.
 
 
 GitHub issues
