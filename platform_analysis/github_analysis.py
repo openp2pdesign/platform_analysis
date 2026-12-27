@@ -39,14 +39,26 @@ def check_none(value_to_check):
 def remove_code_and_quotes(text):
     """
     Remove from a Markdown text what its author did not write as a message:
-    blocks of code, inline code and quoted lines (starting with ">").
+    blocks of code, inline code, quoted lines (starting with ">") and hidden
+    HTML comments (<!-- -->).
     """
 
     text = text.replace("\r\n", "\n")
-    # Blocks between ``` or ~~~, up to the end of the text if never closed
+    # Mark the comments that are never closed, which go on until the end
+    end = text.rfind("-->") + 1
+    text = text[:end] + text[end:].replace("<!--", "\x01")
+    # What comes first wins: "<!--" in a code is not a comment, and "`" in a
+    # comment is not code. Inline code is only skipped here, see below
     text = re.sub(
-        r"^[ \t]*(`{3,}|~{3,})[^`\n]*\n.*?(?:^[ \t]*\1[`~]*[ \t]*$|\Z)",
-        " ", text, flags=re.MULTILINE | re.DOTALL)
+        # Blocks between ``` or ~~~, up to the end of the text if never closed
+        r"^[ \t]*(?P<fence>`{3,}|~{3,})[^`\n]*\n.*?"
+        r"(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)|"
+        r"(?P<inline>(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n\n).)+?"
+        r"(?<!`)(?P=ticks)(?!`))|"
+        # Hidden HTML comments
+        r"<!--(?:-?>|.*?-->)|^ {0,3}\x01.*\Z",
+        lambda found: found.group() if found.group("inline") else " ",
+        text, flags=re.MULTILINE | re.DOTALL)
 
     lines = []
     in_list = False
