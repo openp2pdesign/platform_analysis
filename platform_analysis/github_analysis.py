@@ -447,15 +447,15 @@ def comments_analysis(discussion, graph, comment_type):
                         # Remove strange punctuation at the end, if any
                         if word[-1] in string.punctuation:
                             word = word[:-1]
-                            edge_key += 1
-                            graph.add_edge(
-                                f["author"]["#text"], word, key=edge_key,
-                                type="comment mention", start=f["date"],
-                                endopen=datetime.datetime.now().year)
-                            local_graph.add_edge(
-                                f["author"]["#text"], word, key=edge_key,
-                                type="comment mention", start=f["date"],
-                                endopen=datetime.datetime.now().year)
+                        edge_key += 1
+                        graph.add_edge(
+                            f["author"]["#text"], word, key=edge_key,
+                            type="comment mention", start=f["date"],
+                            endopen=datetime.datetime.now().year)
+                        local_graph.add_edge(
+                            f["author"]["#text"], word, key=edge_key,
+                            type="comment mention", start=f["date"],
+                            endopen=datetime.datetime.now().year)
 
     return local_graph
 
