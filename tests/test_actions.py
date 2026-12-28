@@ -401,6 +401,59 @@ def test_changes_after_a_non_human(load, example):
         (PLATFORM, ANNA, CHANGED), (PLATFORM, ANNA, BECAUSE)])
 
 
+def test_the_network_is_a_history(load, example):
+    # What happened stays, also when its item is deleted later
+    dora, activity, flow = "person:dora", "activity:a", "flow:f"
+    about = {"about": {"kind": "activity", "id": "a"}}
+    before = [
+        make(1, "person:anna", "created", activity),
+        make(2, "person:dora", "created", flow),
+        make(3, "person:ben", "edited", activity),
+        make(4, "person:anna", "commented", "discussion:d", mentions=["ben"],
+             **about),
+        make(5, "person:ben", "commented", "discussion:d", replyTo="x04",
+             **about)]
+    deleted = [
+        make(6, "person:carla", "deleted", activity),
+        make(7, "system:platform", "deleted", flow, causedBy="x06")]
+    example["actions"] = before
+    earlier = load(example)
+    example["actions"] = before + deleted
+    data = load(example)
+
+    # Anna and Ben keep all their links, and Carla has one to each of them
+    answered = Counter([
+        (BEN, ANNA, CHANGED), (ANNA, BEN, "mentioned"), (BEN, ANNA, REPLIED)])
+    together = Counter([(ANNA, BEN, CHANGED), (ANNA, BEN, JOINED)])
+    by_carla = Counter([(CARLA, ANNA, CHANGED), (CARLA, BEN, CHANGED)])
+    assert links(actions.people_network(earlier)) == answered
+    assert links(actions.people_network(data)) == answered + by_carla
+    assert pairs(took_part(earlier)) == together
+    assert pairs(took_part(data)) == together + Counter([
+        (ANNA, CARLA, CHANGED), (BEN, CARLA, CHANGED)])
+
+    # Carla and Dora are linked only through the platform
+    for network in ("answered", "took_part"):
+        people = actions.people_network(data, network=network)
+        assert dora in people
+        assert people.degree(dora) == 0
+        everyone = actions.people_network(
+            data, network=network, non_humans=True)
+        assert not everyone.to_undirected().has_edge(CARLA, dora)
+        assert Counter(
+            (frozenset((u, v)), d["type"]) for u, v, d in
+            everyone.edges(data=True) if PLATFORM in (u, v)) == Counter([
+                (frozenset((PLATFORM, dora)), CHANGED),
+                (frozenset((PLATFORM, CARLA)), BECAUSE)])
+
+    # The full network keeps what was deleted, and the cause
+    full = actions.full_network(data)
+    assert {activity, flow} <= set(full)
+    assert links(full) == links(actions.full_network(earlier)) + Counter([
+        (CARLA, activity, "deleted"), (PLATFORM, flow, "deleted"),
+        (PLATFORM, CARLA, BECAUSE)])
+
+
 def test_a_reply_to_a_message_that_is_not_in_the_file(load, example):
     example["actions"] = [
         make(1, "person:anna", "commented", "discussion:d", replyTo="gone")]

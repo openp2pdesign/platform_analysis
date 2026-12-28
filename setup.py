@@ -35,7 +35,7 @@ setup(
         "twitter>=1.19.6"
     ],
     version='0.31',
-    description='A Python library for Social Network Analysis of (open) collaboration on platforms like Git and GitHub',
+    description='A Python library that rebuilds the networks of (open) collaboration on platforms like Git and GitHub, for Social Network Analysis',
     long_description=long_description,
     long_description_content_type='text/markdown',
     license_expression='LGPL-3.0-only',

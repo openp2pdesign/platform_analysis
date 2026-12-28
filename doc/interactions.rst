@@ -378,7 +378,7 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
    OpenMetaDesign Actor (activity deleted) - changed the same item after - ben
    OpenMetaDesign Actor (activity deleted) - acted because of - ben
 
-**The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. Without ``non_humans=True`` there are only people, and no *acted because of*.
+**The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. What happened stays in the network, also when its item is deleted later. Without ``non_humans=True`` there are only people, and no *acted because of*.
 
 **Two links for one automatic action.** With ``non_humans=True``, what the platform does by itself often gives two links to the same person. For example, Bob deletes an activity, and the platform deletes the flow that was joined to it, which Bob had made. The platform is linked to Bob because it *changed the same item after* him, and because it *acted because of* him. Both are right, and they say different things: the first is about the history of the flow, the second about the cause. They can also go to different people: if Alice had made the flow, the first link would go to Alice and the second to Bob. So count the links of each type separately: all together, they make the platform look more active than it is.
 
