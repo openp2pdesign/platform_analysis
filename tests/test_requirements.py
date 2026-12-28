@@ -4,6 +4,7 @@ import ast
 import configparser
 import os
 import re
+import sys
 from glob import glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +39,20 @@ def imported():
             elif isinstance(node, ast.ImportFrom) and node.level == 0:
                 found.add(node.module.split(".")[0])
     return sorted(found - STANDARD)
+
+
+def test_actions_needs_only_networkx():
+    # For a light installation: pip install --no-deps platform_analysis networkx
+    for name in ("__init__.py", "actions.py"):
+        found = set()
+        for node in ast.walk(ast.parse(read(
+                os.path.join("platform_analysis", name)))):
+            if isinstance(node, ast.Import):
+                found.update(a.name.split(".")[0] for a in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                # The other modules of the library need more packages
+                found.add("." * node.level + (node.module or "").split(".")[0])
+        assert found - sys.stdlib_module_names <= {"networkx"}, name
 
 
 def test_requirements_txt():

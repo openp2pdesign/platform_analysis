@@ -38,8 +38,9 @@ setup(
     description='A Python library that rebuilds the networks of (open) collaboration on platforms like Git and GitHub, for Social Network Analysis',
     long_description=long_description,
     long_description_content_type='text/markdown',
-    license_expression='LGPL-3.0-only',
-    # mailman.py has code from an example of NetworkX, with its own license
+    # The library is LGPL-3.0-only. mailman.py has code from an example of
+    # NetworkX, which is BSD-3-Clause
+    license_expression='LGPL-3.0-only AND BSD-3-Clause',
     license_files=['LICENSE.md', 'platform_analysis/NetworkX-LICENSE.txt'],
     author='Massimo Menichinelli',
     author_email='info@openp2pdesign.org',

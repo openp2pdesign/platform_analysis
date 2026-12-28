@@ -584,6 +584,17 @@ def test_deleted_with_it_without_a_person_who_deletes(load, example):
     assert set(graph) == {EMIL, CARLA}
 
 
+@pytest.mark.parametrize("who", ["system:google-geocoding", "bot:helper"])
+def test_deleted_with_it_is_only_for_the_platform(load, example, who):
+    example["actions"] = [
+        make(1, EMIL, "created", "flow:f"),
+        make(2, CARLA, "deleted", "activity:a"),
+        make(3, who, "deleted", "flow:f", causedBy="x02")]
+    data = load(example)
+    assert links(actions.people_network(data)) == Counter()
+    assert pairs(took_part(data)) == Counter()
+
+
 def test_deleted_with_it_in_a_period(load, example):
     # The platform deletes after midnight: the date is that of the person
     example["actions"] = [

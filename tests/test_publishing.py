@@ -73,12 +73,15 @@ def test_read_the_docs_installs_what_the_documentation_needs():
 
 def test_the_license_is_the_same_everywhere(monkeypatch):
     options = options_of_setup(monkeypatch)
-    assert options["license_expression"] == "LGPL-3.0-only"
+    # The library, and the code of NetworkX in mailman.py
+    assert options["license_expression"] == "LGPL-3.0-only AND BSD-3-Clause"
     # The old labels cannot be used together with license_expression
     assert "license" not in options
     assert [c for c in options["classifiers"] if "License" in c] == []
     section = read("README.md").split("## License")[1].split("##")[0]
     assert "LGPL-3.0-only" in section
+    assert "BSD-3-Clause" in section
+    assert "mailman.py" in section
 
 
 def test_the_package_has_all_the_licenses(monkeypatch):

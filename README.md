@@ -112,6 +112,8 @@ BibTeX files: [article](doc/dfn.bib), [software](doc/p_a.bib). Results made with
 
 [LGPL-3.0-only](https://www.gnu.org/licenses/lgpl-3.0.en.html): version 3 of the GNU Lesser General Public License, and no other version.
 
+The module `mailman.py` has code from an example of NetworkX, under the [BSD-3-Clause](platform_analysis/NetworkX-LICENSE.txt) license. For this reason the label of the package is `LGPL-3.0-only AND BSD-3-Clause`.
+
 The figures use the font IBM Plex Sans, by IBM, under the [SIL Open Font License 1.1](doc/images/model/IBMPlexSans-LICENSE.txt). The font is inside each figure.
 
 ## Credits

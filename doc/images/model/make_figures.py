@@ -292,25 +292,32 @@ figure(
     [(None, GREY, "follows (in the colour of who follows)")])
 
 # --- OpenMetaDesign: the same two networks. Changes are in both
+WITH_IT = "#A8327D"
 rows = [("Activity 01", grey("Created"), "Alice", True),
         ("Activity 01", grey("Edited"), "Carol", True),
         ("Message 01", grey("About activity 01") +
          [[("Lorem ipsum ", GREY), ("@Bob", PINK)]], "Alice", True),
         ("Message 02", grey("Reply to message 01"), "Bob", True),
         ("Message 03", grey("Lorem ipsum dolor"), "Carol", True),
+        ("Flow 01", grey("Created, to activity 02"), "Carol", True),
         ("Activity 02", grey("Deleted"), "Bob", True),
         ("Flow 01", grey("Deleted with activity 02"),
          "OpenMetaDesign Actor (activity deleted)", False)]
 figure("openmetadesign-answered", "Answered, in OpenMetaDesign", rows,
        [(1, 0, BLUE, "c"), (2, "@Bob", MENTION, "b"), (3, 2, REPLY, "a"),
-        (6, 5, OTHER, "d")],
+        (7, 5, BLUE, "c"), (7, 6, OTHER, "d"), (6, 5, WITH_IT, "e")],
        [("a", REPLY, "replied to"), ("b", MENTION, "mentioned"),
         ("c", BLUE, "changed the same item after"),
-        ("d", OTHER, "acted because of"), NON_HUMAN])
+        ("d", OTHER, "acted because of"),
+        ("e", WITH_IT, "deleted, and an item of this person with it"),
+        NON_HUMAN])
 figure("openmetadesign-took-part", "Took part together, in OpenMetaDesign",
        rows,
        [(1, 0, BLUE, "b"), (3, 2, JOINED, "a"), (4, 3, JOINED, "a"),
-        (4, 2, JOINED, "a"), (6, 5, OTHER, "c")],
+        (4, 2, JOINED, "a"), (7, 5, BLUE, "b"), (7, 6, OTHER, "c"),
+        (6, 5, WITH_IT, "d")],
        [("a", JOINED, "took part in the same discussion"),
         ("b", BLUE, "changed the same item"),
-        ("c", OTHER, "acted because of"), NON_HUMAN], directed=False)
+        ("c", OTHER, "acted because of"),
+        ("d", WITH_IT, "deleted, and an item of the other person with it"),
+        NON_HUMAN], directed=False)

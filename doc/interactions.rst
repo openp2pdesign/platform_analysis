@@ -337,20 +337,18 @@ OpenMetaDesign
 **Answered** (``answered``), directed:
 
 .. image:: images/model/openmetadesign-answered.svg
-   :alt: Activities, messages and a flow in OpenMetaDesign. Carol changes an activity after Alice, Alice mentions Bob, Bob replies to Alice, and the platform acts because of Bob. A message by Carol that answers nobody has no link.
+   :alt: Activities, messages and a flow in OpenMetaDesign. Carol changes an activity after Alice, Alice mentions Bob, and Bob replies to Alice. Bob deletes activity 02, and the platform deletes flow 01, made by Carol, with it: Bob is linked to Carol, and the platform is linked to Bob and to Carol. A message by Carol that answers nobody has no link.
 
 **Rule.** (a) Who replies to a message is linked to its author. (b) Who mentions a person is linked to that person. (c) Who changes an item is linked to everybody who changed it before. (d) When the platform acts because of a person, it is linked to that person. The platform acts, but it is not a person. (e) When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things.
 
 **Took part together** (``took_part``), undirected:
 
 .. image:: images/model/openmetadesign-took-part.svg
-   :alt: The same activities, messages and flow. Alice, Bob and Carol are all linked by the discussion, Alice and Carol by the activity that both changed, and the platform is linked to Bob. The links have no direction.
+   :alt: The same activities, messages and flow. Alice, Bob and Carol are all linked by the discussion, and Alice and Carol by the activity that both changed. Bob deletes activity 02, and the platform deletes flow 01, made by Carol, with it: Bob and Carol are linked by this too, and the platform is linked to both. The links have no direction.
 
 **Rule.** (a) Each person who writes is linked to everybody who wrote before in the same discussion. (b) Who changes an item is linked to everybody who changed it before. (c) When the platform acts because of a person, it is linked to that person. (d) When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things.
 
-The figures do not show the last rule of each network.
-
-In the code, the types of (a) and (b) are *joined the discussion after* and *changed the same item after*. The type of (d) is *deleted with it*, in both networks. Who invites a person is linked to that person only in the full network.
+In the code, the types of (a) and (b) in ``took_part`` are *joined the discussion after* and *changed the same item after*. The type of the last rule, (e) in ``answered`` and (d) in ``took_part``, is *deleted with it*. Who invites a person is linked to that person only in the full network.
 
 **Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds the two networks of people and the full network from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
 
@@ -385,13 +383,14 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
 
 **The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. What happened stays in the network, also when its item is deleted later. Without ``non_humans=True`` there are only people, and no *acted because of*.
 
-**Deleted with it.** If Carla deletes an activity, the platform also deletes the flows joined to it. If Dora made one of them, Carla is linked to Dora. Why: there was an interaction between two people, with the platform in the middle. Without this link, it would be lost in a network with only people.
+**Deleted with it.** If Carla deletes an activity, the platform also deletes the flows joined to it. If Dora made one of them, Carla is linked to Dora. For the reason, see `When the platform is between two people`_.
 
 * The link goes from who deletes to everybody who had changed what was deleted with it. It has the action and the date of the person's deletion.
 * There is one link for each person and deletion, also if many of their things are deleted, and also with ``each_earlier=True``.
 * There is no such link to oneself, or to a person already linked by *changed the same item after* for the same deletion.
 * The whole chain counts: if the platform deletes a flow, and then a contradiction because of the flow, who made the contradiction is linked too.
 * All the actions of the chain must be deletions, and the platform must do all of them after the first. Other automatic actions do not give this link.
+* The rule is only for the platform itself, not for bots, things that act or outside services: what they delete because of a person does not give this link.
 * It is there with and without ``non_humans=True``. The links of the platform do not change. The full network does not have it, because there you can follow the causes.
 
 **Two links for one automatic action.** With ``non_humans=True``, what the platform does by itself often gives two links to the same person. For example, Bob deletes an activity, and the platform deletes the flow that was joined to it, which Bob had made. The platform is linked to Bob because it *changed the same item after* him, and because it *acted because of* him. Both are right, and they say different things: the first is about the history of the flow, the second about the cause. They can also go to different people: if Alice had made the flow, the first link would go to Alice and the second to Bob, and Bob would also have a link *deleted with it* to Alice. So count the links of each type separately: all together, they make the platform look more active than it is.
@@ -419,6 +418,40 @@ Limits:
 * OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no *replied to*: ``answered`` has only mentions and changes.
 * OpenMetaPlatform does not have bots or things that act yet. The code for them was tested with invented lists.
 * A mention is always read as the mention of a person, because the file only gives an id.
+
+
+When the platform is between two people
+---------------------------------------------
+
+The platform often acts by itself because of what a person did. It creates a link between two people only when it carries the action of one person to the work of another person.
+
+**It connects people.** Carla deletes an activity, and the platform deletes Dora's flow with it. Without the platform, Carla never touched Dora's work. There was an interaction between two people, and without a link it would be lost in a network with only people.
+
+**It reads or adds to what a person did**, without connecting anybody new. The platform calculates the level of a contradiction when somebody adds it, or changes one of its two elements. An outside service finds the place of an address. These give no new link between people. If somebody else had changed the same item before that person, the two are already linked by *changed the same item after*.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 33 33
+
+   * - What a person does
+     - What happens by itself
+     - Link between people
+   * - Carla deletes an activity
+     - The platform deletes Dora's flow with it
+     - Carla to Dora, *deleted with it*
+   * - Carla adds a contradiction
+     - The platform calculates its level
+     - No new link
+   * - Carla changes an element of a contradiction
+     - The platform calculates the level again
+     - No new link. Carla is already linked to who changed that element before, but not to who made the contradiction
+   * - Carla changes the address of an activity
+     - An outside service finds the place
+     - No new link. Carla is already linked to who changed that activity before
+
+In all these cases, who acts by itself is an actor when non-humans are shown, with ``non_humans=True``: the platform, or the outside service.
+
+The rule is only for the platform. If a bot or an outside service deletes something because of a person, there is no link *deleted with it*.
 
 
 YouTube, GitLab and BitBucket

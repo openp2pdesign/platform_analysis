@@ -72,7 +72,7 @@ Time:
 - Python 3.12 or later is needed, with recent versions of all the packages (see `requirements.txt`).
 - `git.get_files_log` gives each renamed file only once, with its last name.
 - The networks of the module `actions` are built faster when they have many links. The links are the same.
-- The license is stated as `LGPL-3.0-only`. The text of the license is the same.
+- The license of the library is stated as `LGPL-3.0-only`. The text of the license is the same. The label of the package is `LGPL-3.0-only AND BSD-3-Clause`, because the module `mailman` has code from an example of NetworkX.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
 
 ### Removed
@@ -83,14 +83,15 @@ Time:
 ### Added
 
 - The module `github_data`: it reads a GitHub repository into one file, continues if the connection drops, and counts from the file without internet, also until a date.
-- The license of NetworkX is in the packages. The module `mailman` has code from one of its examples.
+- The license of NetworkX is in the packages.
+- The module `actions` needs only NetworkX: `pip install --no-deps platform_analysis networkx` is enough to read actions. The normal installation does not change.
 - The nodes of GitHub have a `kind`: `person`, `bot`, `organization`, `repository` or `unknown`. Bots are marked, not removed.
 - The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives two networks of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
 - Two networks of people in `actions.people_network`, which are never mixed:
   - `answered`, directed, the default: a message links its author to the person answered and to the people mentioned.
   - `took_part`, undirected: a message links its author to everybody who wrote before in the same discussion.
   - In both, a change links its author to everybody who changed the same item before. There is one link for each person, or one for each earlier message or change with `each_earlier=True`, as in 2017.
-  - When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things, with the type *deleted with it*. There is one link for each person and deletion.
+  - When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things, with the type *deleted with it*. There is one link for each person and deletion. The rule is only for the platform, not for bots or outside services. The documentation has a section on it, "When the platform is between two people", and the figures of OpenMetaDesign show it.
   - A reply does not count also as joined. To invite and to remove people are only in the full network.
   - With `since` and `until` there are only the links of a period. They are calculated on the whole history.
   - Each network says which rule it uses, also in the saved GraphML file.
