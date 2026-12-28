@@ -114,6 +114,10 @@ You can also start it by hand, for a tag that already exists: *Actions*, *Publis
 
 The workflow stops if the tag is not the version in `setup.py`, if the version is already on PyPI, or if a test fails. A version on PyPI cannot be replaced: to correct it, publish a new one.
 
+Zenodo archives each GitHub release. It takes the metadata from [.zenodo.json](.zenodo.json), not from [CITATION.cff](CITATION.cff), so change both files together. Title, version, date and description are not in `.zenodo.json`, because Zenodo takes them from the release.
+
+Write new funding in `.zenodo.json`, in the *Credits* of this file and in `doc/credits.rst`.
+
 ## How to cite
 
 For the method, cite the article:

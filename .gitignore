@@ -71,3 +71,4 @@ target/
 parser_table.py
 *.json
 !tests/data/*.json
+!/.zenodo.json

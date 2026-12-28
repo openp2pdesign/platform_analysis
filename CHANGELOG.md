@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `.zenodo.json`, with the metadata for Zenodo, which archives each release. It names the EU grant, because Zenodo asks for it in each new version and does not read funding from `CITATION.cff`.
+
 ## 0.40 - 2026-12-28
 
 **In short:**

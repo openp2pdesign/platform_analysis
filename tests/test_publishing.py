@@ -1,5 +1,6 @@
 """The files used by PyPI and by Read the Docs."""
 
+import json
 import os
 import re
 import runpy
@@ -87,6 +88,36 @@ def test_the_version_is_the_same_everywhere(monkeypatch):
     assert "\n## %s - %s\n" % (version, released) in read("CHANGELOG.md")
     for name in ("README.md", "doc/p_a.bib"):
         assert "(version %s)" % version in read(name), name
+
+
+@pytest.mark.usefixtures("repository")
+def test_zenodo_has_the_same_metadata_as_the_citation():
+    zenodo = json.loads(read(".zenodo.json"))
+    # Only the part about the software, not the article in the references
+    citation = read("CITATION.cff").split("\nreferences:\n")[0]
+    authors = re.findall(
+        r'^  - family-names: "(.+)"\n    given-names: "(.+)"\n'
+        r'    orcid: "https://orcid\.org/(.+)"$', citation, re.M)
+    assert len(authors) == citation.count("family-names:") > 0
+    assert zenodo["creators"] == [
+        {"name": "%s, %s" % (family, given), "orcid": orcid}
+        for family, given, orcid in authors]
+    license_name = re.search(r"^license: (\S+)$", citation, re.M).group(1)
+    assert zenodo["license"] == license_name
+    keywords = re.search(r"^keywords:\n((?:  - .+\n?)+)", citation, re.M)
+    assert zenodo["keywords"] == re.findall(
+        r"^  - (.+)$", keywords.group(1), re.M)
+
+
+@pytest.mark.usefixtures("repository")
+def test_zenodo_has_the_grant_and_takes_the_rest_from_the_release():
+    zenodo = json.loads(read(".zenodo.json"))
+    # Zenodo refuses a new version without the grant of the European Union
+    assert {"id": "10.13039/501100000780::688241"} in zenodo["grants"]
+    from_the_release = {
+        "title", "version", "date", "publication_date", "description",
+        "communities", "related_identifiers"}
+    assert from_the_release & set(zenodo) == set()
 
 
 def test_the_license_is_the_same_everywhere(monkeypatch):

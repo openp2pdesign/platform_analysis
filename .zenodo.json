@@ -1,0 +1,25 @@
+{
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Menichinelli, Massimo",
+      "orcid": "0000-0002-9391-6653"
+    }
+  ],
+  "license": "LGPL-3.0-only",
+  "keywords": [
+    "social network analysis",
+    "open collaboration",
+    "git",
+    "github"
+  ],
+  "references": [
+    "Menichinelli, M. (2017). A data-driven approach for understanding Open Design. Mapping social interactions in collaborative processes on GitHub. The Design Journal, 20(sup1), S3643-S3658. https://doi.org/10.1080/14606925.2017.1352869"
+  ],
+  "notes": "Funding: from January 2016 to January 2018, this work was part of the project MAKE-IT and received funding from the Horizon 2020 Programme of the European Union under grant agreement n° 688241. The work before and after this period did not receive this funding.",
+  "grants": [
+    {
+      "id": "10.13039/501100000780::688241"
+    }
+  ]
+}
