@@ -89,6 +89,7 @@ Time:
   - `answered`, directed, the default: a message links its author to the person answered and to the people mentioned.
   - `took_part`, undirected: a message links its author to everybody who wrote before in the same discussion.
   - In both, a change links its author to everybody who changed the same item before. There is one link for each person, or one for each earlier message or change with `each_earlier=True`, as in 2017.
+  - When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things, with the type *deleted with it*. There is one link for each person and deletion.
   - A reply does not count also as joined. To invite and to remove people are only in the full network.
   - With `since` and `until` there are only the links of a period. They are calculated on the whole history.
   - Each network says which rule it uses, also in the saved GraphML file.

@@ -19,6 +19,7 @@ CHANGED = "changed the same item after"
 JOINED = "joined the discussion after"
 REPLIED = "replied to"
 BECAUSE = "acted because of"
+WITH = "deleted with it"
 
 ANNA, BEN, CARLA = "person:anna", "person:ben", "person:carla"
 PLATFORM = "system:platform"
@@ -421,25 +422,27 @@ def test_the_network_is_a_history(load, example):
     example["actions"] = before + deleted
     data = load(example)
 
-    # Anna and Ben keep all their links, and Carla has one to each of them
+    # Anna and Ben keep all their links, and Carla has one to each of them.
+    # She has one to Dora too, whose flow was deleted with the activity
     answered = Counter([
         (BEN, ANNA, CHANGED), (ANNA, BEN, "mentioned"), (BEN, ANNA, REPLIED)])
     together = Counter([(ANNA, BEN, CHANGED), (ANNA, BEN, JOINED)])
-    by_carla = Counter([(CARLA, ANNA, CHANGED), (CARLA, BEN, CHANGED)])
+    by_carla = Counter([
+        (CARLA, ANNA, CHANGED), (CARLA, BEN, CHANGED), (CARLA, dora, WITH)])
     assert links(actions.people_network(earlier)) == answered
     assert links(actions.people_network(data)) == answered + by_carla
     assert pairs(took_part(earlier)) == together
     assert pairs(took_part(data)) == together + Counter([
-        (ANNA, CARLA, CHANGED), (BEN, CARLA, CHANGED)])
+        (ANNA, CARLA, CHANGED), (BEN, CARLA, CHANGED), (CARLA, dora, WITH)])
 
-    # Carla and Dora are linked only through the platform
+    # Carla and Dora have one link, and the platform keeps its own
     for network in ("answered", "took_part"):
         people = actions.people_network(data, network=network)
-        assert dora in people
-        assert people.degree(dora) == 0
+        assert people.degree(dora) == 1
         everyone = actions.people_network(
             data, network=network, non_humans=True)
-        assert not everyone.to_undirected().has_edge(CARLA, dora)
+        assert [d["type"] for u, v, d in everyone.edges(data=True)
+                if {u, v} == {CARLA, dora}] == [WITH]
         assert Counter(
             (frozenset((u, v)), d["type"]) for u, v, d in
             everyone.edges(data=True) if PLATFORM in (u, v)) == Counter([
@@ -452,6 +455,150 @@ def test_the_network_is_a_history(load, example):
     assert links(full) == links(actions.full_network(earlier)) + Counter([
         (CARLA, activity, "deleted"), (PLATFORM, flow, "deleted"),
         (PLATFORM, CARLA, BECAUSE)])
+
+
+# What the platform deletes because a person deletes something
+
+DORA, EMIL, FAY = "person:dora", "person:emil", "person:fay"
+
+
+def deleted_together():
+    """
+    Carla deletes an activity. The platform deletes three flows because of it,
+    and a contradiction because of the first flow.
+    """
+    return [
+        make(1, ANNA, "created", "activity:a"),
+        make(2, DORA, "edited", "activity:a"),
+        make(3, DORA, "created", "flow:f1"),
+        make(4, EMIL, "created", "flow:f2"),
+        make(5, EMIL, "edited", "flow:f1"),
+        make(6, CARLA, "created", "flow:f3"),
+        make(7, FAY, "created", "contradiction:c"),
+        make(8, CARLA, "deleted", "activity:a"),
+        make(9, PLATFORM, "deleted", "flow:f1", causedBy="x08"),
+        make(10, PLATFORM, "deleted", "flow:f2", causedBy="x08"),
+        make(11, PLATFORM, "deleted", "flow:f3", causedBy="x08"),
+        make(12, PLATFORM, "deleted", "contradiction:c", causedBy="x09")]
+
+
+def of_action(graph, action):
+    """The links that come from an action: who acts, the other and the type."""
+    found = Counter()
+    for u, v, d in graph.edges(data=True):
+        if d["node"] == action:
+            if d.get("actor_id") == v:
+                u, v = v, u
+            found[(u, v, d["type"])] += 1
+    return found
+
+
+@pytest.mark.parametrize("network", ["answered", "took_part"])
+@pytest.mark.parametrize("each_earlier", [False, True])
+def test_deleted_with_it(load, example, network, each_earlier):
+    example["actions"] = deleted_together()
+    data = load(example)
+    options = {"network": network, "each_earlier": each_earlier}
+    expected = Counter([
+        (CARLA, ANNA, CHANGED), (CARLA, DORA, CHANGED),
+        (CARLA, EMIL, WITH), (CARLA, FAY, WITH)])
+    people = actions.people_network(data, **options)
+    assert of_action(people, "x08") == expected
+    # The only other links: Dora edited after Anna, and Emil after Dora
+    assert people.number_of_edges() == 6
+    for u, v, d in people.edges(data=True):
+        if d["type"] == WITH:
+            assert d["start"] == data["actions"][7]["date"]
+            assert d["actor"] == "carla"
+
+    # With non-humans there is the same, and the links of the platform
+    everyone = actions.people_network(data, non_humans=True, **options)
+    assert of_action(everyone, "x08") == expected
+    assert of_action(everyone, "x09") == Counter([
+        (PLATFORM, DORA, CHANGED), (PLATFORM, EMIL, CHANGED),
+        (PLATFORM, CARLA, BECAUSE)])
+    assert of_action(everyone, "x12") == Counter([
+        (PLATFORM, FAY, CHANGED), (PLATFORM, PLATFORM, BECAUSE)])
+
+
+def test_deleted_with_it_is_not_in_the_full_network(load, example):
+    example["actions"] = deleted_together()
+    types = {kind for u, v, kind in links(
+        actions.full_network(load(example)))}
+    assert types == {"created", "edited", "deleted", BECAUSE}
+
+
+def test_deleted_with_it_once_for_each_deletion(load, example):
+    example["actions"] = [
+        make(1, ANNA, "created", "activity:a"),
+        make(2, ANNA, "created", "activity:b"),
+        make(3, EMIL, "created", "flow:f1"),
+        make(4, EMIL, "edited", "flow:f1"),
+        make(5, EMIL, "created", "flow:f2"),
+        make(6, EMIL, "created", "flow:f3"),
+        make(7, CARLA, "deleted", "activity:a"),
+        make(8, PLATFORM, "deleted", "flow:f1", causedBy="x07"),
+        make(9, PLATFORM, "deleted", "flow:f2", causedBy="x07"),
+        make(10, CARLA, "deleted", "activity:b"),
+        make(11, PLATFORM, "deleted", "flow:f3", causedBy="x10")]
+    data = load(example)
+    for each_earlier in (False, True):
+        graph = actions.people_network(data, each_earlier=each_earlier)
+        for action in ("x07", "x10"):
+            assert of_action(graph, action) == Counter([
+                (CARLA, ANNA, CHANGED), (CARLA, EMIL, WITH)])
+
+
+@pytest.mark.parametrize("first, second, third", [
+    # The person did not delete
+    ("edited", "deleted", "deleted"),
+    # The platform did not delete, at the end or in the middle
+    ("deleted", "edited", "edited"),
+    ("deleted", "edited", "deleted")])
+def test_only_chains_of_deletions(load, example, first, second, third):
+    example["actions"] = [
+        make(1, EMIL, "created", "flow:f1"),
+        make(2, FAY, "created", "flow:f2"),
+        make(3, CARLA, first, "activity:a"),
+        make(4, PLATFORM, second, "flow:f1", causedBy="x03"),
+        make(5, PLATFORM, third, "flow:f2", causedBy="x04")]
+    data = load(example)
+    assert links(actions.people_network(data)) == Counter()
+    assert pairs(took_part(data)) == Counter()
+
+
+def test_deleted_with_it_without_a_person_who_deletes(load, example):
+    example["actions"] = [
+        make(1, EMIL, "created", "flow:f1"),
+        make(2, EMIL, "created", "flow:f2"),
+        make(3, "person:", "created", "flow:f3"),
+        make(4, "person:", "deleted", "activity:a"),
+        make(5, PLATFORM, "deleted", "flow:f1", causedBy="x04"),
+        make(6, PLATFORM, "deleted", "flow:f2"),
+        make(7, CARLA, "deleted", "activity:b"),
+        make(8, PLATFORM, "deleted", "flow:f3", causedBy="x07")]
+    with pytest.warns(UserWarning, match="2 actions"):
+        data = load(example)
+    graph = actions.people_network(data)
+    assert links(graph) == Counter()
+    assert set(graph) == {EMIL, CARLA}
+
+
+def test_deleted_with_it_in_a_period(load, example):
+    # The platform deletes after midnight: the date is that of the person
+    example["actions"] = [
+        make(1, EMIL, "created", "flow:f", date="2026-04-01T10:00Z"),
+        make(2, CARLA, "deleted", "activity:a", date="2026-04-02T23:59:59Z"),
+        make(3, PLATFORM, "deleted", "flow:f", causedBy="x02",
+             date="2026-04-03T00:00:01Z")]
+    data = load(example)
+    for non_humans in (False, True):
+        day = actions.people_network(
+            data, since="2026-04-02", until="2026-04-02",
+            non_humans=non_humans)
+        assert links(day) == Counter([(CARLA, EMIL, WITH)])
+    after = actions.people_network(data, since="2026-04-03")
+    assert links(after) == Counter()
 
 
 def test_a_reply_to_a_message_that_is_not_in_the_file(load, example):

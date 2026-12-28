@@ -23,6 +23,8 @@ VERBS = ["created", "edited", "moved", "deleted", "commented", "invited",
 ACTORS = ["person", "bot", "system", "thing"]
 # The verbs that change an item
 CHANGES = ["created", "edited", "moved", "deleted"]
+# The type of the links between people who change the same item
+CHANGED = "changed the same item after"
 # Outside services: their name, and what an edit means for them. The place of
 # an activity is looked for only when its address changes
 SERVICES = {"google-geocoding": ("Google", "address changed")}
@@ -31,11 +33,13 @@ NETWORKS = {
     "answered": (
         "Directed. A message links its author to the person answered and to "
         "the people mentioned. A change links its author to those who "
-        "changed the same item before."),
+        "changed the same item before. Who deletes something is linked to "
+        "those who changed what the platform deleted with it."),
     "took_part": (
         "Undirected. A message links its author to those who wrote before in "
         "the same discussion. A change links its author to those who changed "
-        "the same item before.")}
+        "the same item before. Who deletes something is linked to those who "
+        "changed what the platform deleted with it.")}
 
 
 def read_openmeta_actions(filename):
@@ -298,6 +302,12 @@ def people_network(data, non_humans=False, product=None, network="answered",
     earlier message or change, as in Menichinelli (2017). To invite and to
     remove people are only in full_network.
 
+    When a person deletes something, and the platform deletes other things
+    because of it, that person is linked to everybody who had changed those
+    things ("deleted with it"): once for each person and deletion, and only if
+    the deletion does not link the two already. The link has the action and
+    the date of the person's deletion.
+
     With since and until, for example "2026-03-01" and "2026-03-31", there are
     only the links of that period, and who acted in it. Both days count, in
     UTC. A date with a time is also accepted. The links are the same as in the
@@ -331,12 +341,34 @@ def people_network(data, non_humans=False, product=None, network="answered",
     names = Names(data, product)
     # Who already changed each item, and who already wrote in each discussion
     earlier = {}
+    # The deletion by a person that each deletion comes from, and who each of
+    # these deletions already reached
+    origins, reached = {}, {}
 
     # The actions are already in order, with each cause before its effects
     for action in data["actions"]:
         actor, verb, thing = action["actor"], action["verb"], action["object"]
         if verb not in CHANGES and verb != "commented":
             continue
+        if verb == "deleted":
+            origin = action
+            if actor["kind"] != "person":
+                origin = None
+                if node_id(actor) == "system:platform":
+                    origin = origins.get(action.get("causedBy"))
+            if origin is not None:
+                origins[action["id"]] = origin
+                people = {
+                    person["id"]: person for person in earlier.get(
+                        (CHANGED, thing["kind"], thing["id"]), {}).values()
+                    if person["kind"] == "person"}
+                if origin is action:
+                    # The rule on changes links these people, below
+                    reached[action["id"]] = {actor["id"], *people}
+                else:
+                    add_deleted_with_it(
+                        graph, origin, people, reached[origin["id"]], names,
+                        first <= origin["date"] <= last)
         if actor["kind"] != "person" and not non_humans:
             continue
         # Also what is out of the period is a part of the history
@@ -350,7 +382,7 @@ def people_network(data, non_humans=False, product=None, network="answered",
         else:
             link_type = "joined the discussion after"
             if verb in CHANGES:
-                link_type = "changed the same item after"
+                link_type = CHANGED
             history = earlier.setdefault(
                 (link_type, thing["kind"], thing["id"]), {})
             if in_period:
@@ -384,6 +416,20 @@ def add_answers(graph, action, names, non_humans):
                 answered["kind"], answered["id"]) != ("person", name):
             add_link(graph, action["actor"], person, "mentioned", action,
                      names)
+
+
+def add_deleted_with_it(graph, deletion, people, reached, names, in_period):
+    """
+    Add the links from who deleted something to the people who had changed what
+    the platform deleted with it, without those already reached.
+    """
+
+    for name, person in people.items():
+        if name not in reached:
+            reached.add(name)
+            if in_period:
+                add_link(graph, deletion["actor"], person, "deleted with it",
+                         deletion, names)
 
 
 def add_cause(graph, action, names):
