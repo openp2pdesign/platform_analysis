@@ -83,6 +83,7 @@ Time:
 ### Added
 
 - The module `github_data`: it reads a GitHub repository into one file, continues if the connection drops, and counts from the file without internet, also until a date.
+- The license of NetworkX is in the packages. The module `mailman` has code from one of its examples.
 - The nodes of GitHub have a `kind`: `person`, `bot`, `organization`, `repository` or `unknown`. Bots are marked, not removed.
 - The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives two networks of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
 - Two networks of people in `actions.people_network`, which are never mixed:

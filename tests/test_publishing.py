@@ -81,6 +81,14 @@ def test_the_license_is_the_same_everywhere(monkeypatch):
     assert "LGPL-3.0-only" in section
 
 
+def test_the_package_has_all_the_licenses(monkeypatch):
+    # mailman.py has code from an example of NetworkX
+    names = options_of_setup(monkeypatch)["license_files"]
+    assert names == ["LICENSE.md", "platform_analysis/NetworkX-LICENSE.txt"]
+    for name in names:
+        assert os.path.isfile(os.path.join(ROOT, name)), name
+
+
 def test_no_empty_raw_blocks_in_the_documentation():
     for path in glob(os.path.join(ROOT, "doc", "*.rst")):
         for block in re.findall(r"^\.\. raw:: html\n+(.*)", read(path), re.M):

@@ -39,6 +39,8 @@ setup(
     long_description=long_description,
     long_description_content_type='text/markdown',
     license_expression='LGPL-3.0-only',
+    # mailman.py has code from an example of NetworkX, with its own license
+    license_files=['LICENSE.md', 'platform_analysis/NetworkX-LICENSE.txt'],
     author='Massimo Menichinelli',
     author_email='info@openp2pdesign.org',
     url='https://github.com/openp2pdesign/platform_analysis',
