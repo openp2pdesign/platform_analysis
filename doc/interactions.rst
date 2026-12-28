@@ -62,7 +62,7 @@ Which action a link describes
     The date, the text and the id of a link come from the later action: the one that creates the link.
 
 Links and moments are different numbers
-    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. ``sna.type_stats`` gives their totals, also for each user. With ``interaction=0`` the moments are of who acts, and with ``interaction=1`` of who receives. The charts of the 2017 article show moments. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
+    The graph counts links. ``sna.time_analysis`` counts *moments of activity*: one for each person, moment and type of interaction. A commit that links Carol to three earlier commits is three links, but one moment. ``sna.type_stats`` gives their totals, also for each user. With ``interaction=0`` the moments are of who acts, and with ``interaction=1`` of who receives. The charts of the 2017 article show moments, and these two functions are there to reproduce them: new analysis is done outside the library, see :doc:`analysis`. To count links, use the rows of ``sna.graph_to_pandas_time_series``.
 
 Dates are in UTC
     People work in different time zones. The time series and the saved GraphML file have all the dates in UTC, so that they can be compared. An action close to midnight can therefore be on another day than in the local time of the person. Dates without a time zone are read as UTC.

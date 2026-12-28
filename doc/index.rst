@@ -7,7 +7,7 @@
 
 |
 
-A Python library for studying (open) collaboration on platforms with Social Network Analysis. It works with Git and GitHub, and partly with other platforms: see :doc:`interactions`.
+A Python library for studying (open) collaboration on platforms. It rebuilds the networks of who interacts with whom, with rules that can be cited. It does not measure them: see :doc:`analysis`. It works with Git and GitHub, and partly with other platforms: see :doc:`interactions`.
 
 .. toctree::
    :maxdepth: 2
@@ -15,6 +15,7 @@ A Python library for studying (open) collaboration on platforms with Social Netw
 
    install
    interactions
+   analysis
    platform_analysis_example.ipynb
    research
    credits

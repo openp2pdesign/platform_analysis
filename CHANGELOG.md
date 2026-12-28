@@ -71,6 +71,7 @@ Time:
 - The dates of the time series and of the saved GraphML file are in UTC. GraphML files saved with older versions have local times, but are read as UTC: save them again from the original data.
 - Python 3.12 or later is needed, with recent versions of all the packages (see `requirements.txt`).
 - `git.get_files_log` gives each renamed file only once, with its last name.
+- The networks of the module `actions` are built faster when they have many links. The links are the same.
 - The license is stated as `LGPL-3.0-only`. The text of the license is the same.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
 
@@ -95,6 +96,7 @@ Time:
 - The time series accept undirected networks, and keep who acts in the first column.
 - Automatic tests, with small invented data and no internet.
 - A page of the documentation on how interactions are counted, with a figure for each platform.
+- The README and a new page of the documentation, "Analysing a network", say what the library does and what it does not: it rebuilds the networks, and does not measure them. For measures, save the network as GraphML and open it with graph-tool, NetworkX, igraph or Gephi. The activity over time in `sna` is there to reproduce the charts of the 2017 article.
 - The configuration of Read the Docs, `.readthedocs.yaml`.
 - The README is the page of the library on PyPI, with its images and links.
 - This changelog.

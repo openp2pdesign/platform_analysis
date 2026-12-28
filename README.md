@@ -6,6 +6,36 @@
 
 **About the name.** *open_platform_analysis* would describe the library better, because it studies open collaboration. The name stays *platform_analysis* because publications cite it.
 
+## What it does, and what it does not
+
+**It rebuilds the networks**: who interacts with whom, when, and in which way. The rules are written in [How interactions are counted](doc/interactions.rst), so that you can cite them.
+
+**It does not measure them.** There are no centralities, communities or similarity between people. For those, save the network as GraphML and open it with an established library: [graph-tool](https://graph-tool.skewed.de/), [NetworkX](https://networkx.org/), [igraph](https://igraph.org/) or [Gephi](https://gephi.org/).
+
+```python
+from platform_analysis import actions, sna
+
+data = actions.read_openmeta_actions("actions-example.json")
+graph = actions.people_network(data, network="answered")
+sna.save_graph(graph, "answered.graphml", self_loops=False)
+```
+
+Then, with graph-tool, which is installed separately:
+
+```python
+from graph_tool.all import betweenness, load_graph, remove_parallel_edges
+
+graph = load_graph("answered.graphml")
+remove_parallel_edges(graph)  # one link for each pair, in each direction
+between, _ = betweenness(graph)
+for person in graph.vertices():
+    print(graph.vp.Label[person], between[person])
+```
+
+The page [Analysing a network](doc/analysis.rst) says what to check before you measure.
+
+The activity over time in the module `sna` is there to reproduce the charts of the 2017 article. New analysis is done outside the library.
+
 ## How it works
 
 Each person is a node. Each interaction is a link, from the person who acts to the person who is reached.
