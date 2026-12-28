@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use platform_analysis, please cite it as below, with the version that you used. For the method, cite the article of 2017 (see references)."
+type: software
+title: "platform_analysis"
+abstract: "A Python library that rebuilds the networks of (open) collaboration on platforms like Git and GitHub, for Social Network Analysis."
+authors:
+  - family-names: "Menichinelli"
+    given-names: "Massimo"
+    orcid: "https://orcid.org/0000-0002-9391-6653"
+version: "0.40"
+# The DOI of version 0.40 goes here, when Zenodo gives it:
+# doi: "..."
+date-released: 2026-12-28
+license: LGPL-3.0-only
+repository-code: "https://github.com/openp2pdesign/platform_analysis"
+keywords:
+  - social network analysis
+  - open collaboration
+  - git
+  - github
+references:
+  - type: article
+    title: "A data-driven approach for understanding Open Design. Mapping social interactions in collaborative processes on GitHub"
+    authors:
+      - family-names: "Menichinelli"
+        given-names: "Massimo"
+        orcid: "https://orcid.org/0000-0002-9391-6653"
+    journal: "The Design Journal"
+    volume: 20
+    issue: "sup1"
+    start: "S3643"
+    end: "S3658"
+    year: 2017
+    doi: "10.1080/14606925.2017.1352869"

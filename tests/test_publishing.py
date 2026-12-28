@@ -71,6 +71,18 @@ def test_read_the_docs_installs_what_the_documentation_needs():
     assert re.search(r"^    - method: pip\n      path: \.$", config, re.M)
 
 
+def test_the_version_is_the_same_everywhere(monkeypatch):
+    options = options_of_setup(monkeypatch)
+    version = options["version"]
+    assert options["download_url"].endswith("/releases/tag/v" + version)
+    citation = read("CITATION.cff")
+    assert '\nversion: "%s"\n' % version in citation
+    released = re.search(r"^date-released: (\S+)$", citation, re.M).group(1)
+    assert "\n## %s - %s\n" % (version, released) in read("CHANGELOG.md")
+    for name in ("README.md", "doc/p_a.bib"):
+        assert "(version %s)" % version in read(name), name
+
+
 def test_the_license_is_the_same_everywhere(monkeypatch):
     options = options_of_setup(monkeypatch)
     # The library, and the code of NetworkX in mailman.py

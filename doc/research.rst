@@ -29,7 +29,31 @@ Or download the :download:`BibTeX file <dfn.bib>`
 
 Check also this post_ for an introduction to the paper.
 
-If you want to cite the module itself, you can cite with:
+If you want to cite the module itself, cite the version that you used. For version 0.40:
+
+.. The DOI of version 0.40 goes here, in place of the address of GitHub
+
+.. raw:: html
+
+   <div class="csl-bib-body"
+   style="line-height: 2; padding-left: 2em; text-indent:-2em;">
+
+.. raw:: html
+
+   <div class="csl-entry">
+
+Menichinelli, M. (2026). platform\_analysis (version 0.40) [computer
+software]. https://github.com/openp2pdesign/platform_analysis
+
+.. raw:: html
+
+   </div>
+
+.. raw:: html
+
+   </div>
+
+For version 0.2:
 
 .. raw:: html
 

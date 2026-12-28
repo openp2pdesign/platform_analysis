@@ -72,7 +72,7 @@ You need Python 3.12 or later. The published version is on PyPI:
 
 `pip install platform_analysis`
 
-To install the version in this folder, with the changes in [CHANGELOG.md](CHANGELOG.md) that are not published yet:
+To install the version in this folder:
 
 `pip install .`
 
@@ -102,7 +102,13 @@ For the method, cite the article:
 
 > Menichinelli, M. (2017). A data-driven approach for understanding Open Design. Mapping social interactions in collaborative processes on GitHub. *The Design Journal*, *20*(sup1), S3643–S3658. https://doi.org/10.1080/14606925.2017.1352869
 
-For the software, cite the library, and write which version you used:
+For the software, cite the version that you used. For version 0.40:
+
+> Menichinelli, M. (2026). platform_analysis (version 0.40) [computer software]. https://github.com/openp2pdesign/platform_analysis
+
+<!-- When Zenodo gives the DOI of version 0.40, put it above, in place of the address of GitHub -->
+
+For version 0.2:
 
 > Menichinelli, M. (2017). openp2pdesign/platform_analysis: v0.2: EAD12|2017 Design for Next - Rome [computer software]. https://doi.org/10.5281/zenodo.399292
 

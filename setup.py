@@ -34,7 +34,7 @@ setup(
         "ratelimit>=2.2.1",
         "twitter>=1.19.6"
     ],
-    version='0.31',
+    version='0.40',
     description='A Python library that rebuilds the networks of (open) collaboration on platforms like Git and GitHub, for Social Network Analysis',
     long_description=long_description,
     long_description_content_type='text/markdown',
@@ -45,7 +45,7 @@ setup(
     author='Massimo Menichinelli',
     author_email='info@openp2pdesign.org',
     url='https://github.com/openp2pdesign/platform_analysis',
-    download_url='https://github.com/openp2pdesign/platform_analysis/releases/tag/v0.31',
+    download_url='https://github.com/openp2pdesign/platform_analysis/releases/tag/v0.40',
     keywords=['Git', 'Hg', 'Mercurial', 'SVN', 'Subversion',
               'GitHub', 'Twitter', 'Social Network Analysis', 'SNA'],
     classifiers=["Development Status :: 3 - Alpha",

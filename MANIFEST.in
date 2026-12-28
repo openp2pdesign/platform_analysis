@@ -1,0 +1,3 @@
+# setuptools adds tests/test_*.py by itself, but not what they need
+include tests/conftest.py tests/fake_github.py
+recursive-include tests/data *.json

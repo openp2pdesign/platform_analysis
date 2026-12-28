@@ -7,5 +7,5 @@ Tutorial
 
 Source code and development are hosted on GitHub_ under the LGPL-3.0-only license.
 
-.. _pypi: https://pypi.python.org/pypi/platform_analysis/0.20
+.. _pypi: https://pypi.org/project/platform_analysis/
 .. _GitHub: https://github.com/openp2pdesign/platform_analysis

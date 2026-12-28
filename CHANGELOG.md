@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.40 - 2026-12-28
+
+**In short:**
+
+- **The numbers change.** Versions 0.2 and 0.31 had errors in how they counted: they missed some links, and counted others twice or with the wrong name. If you repeat an old analysis, the results can differ.
+- For a comparison, run the analysis again on all the data with 0.40, and write which version you used.
+- New: networks from a list of actions (OpenMetaDesign), GitHub repositories read once into a file, and a network to compare platforms.
+- Python 3.12 or later is needed.
 
 ### Results made with v0.2 and v0.31 can differ
 
@@ -65,14 +72,20 @@ Time:
 - `endopen` is a year (a number). Before, it became a date in 1970.
 - A network without links gives an empty time series and an empty analysis. Before, it was an error, for all the platforms.
 
+Packages:
+
+- The page of the library on PyPI shows its images, and its links work.
+- The source archive has the tests with their data. The tests of the documentation and of the packaging need the repository.
+- Both packages have the license of NetworkX, because the module `mailman` has code from one of its examples.
+
 ### Changed
 
 - Mentions are read from the text of issues and of their comments, not only from the title. The `msg` of these links is now the text of the comment, not the title of the issue.
 - The dates of the time series and of the saved GraphML file are in UTC. GraphML files saved with older versions have local times, but are read as UTC: save them again from the original data.
 - Python 3.12 or later is needed, with recent versions of all the packages (see `requirements.txt`).
 - `git.get_files_log` gives each renamed file only once, with its last name.
-- The networks of the module `actions` are built faster when they have many links. The links are the same.
 - The license of the library is stated as `LGPL-3.0-only`. The text of the license is the same. The label of the package is `LGPL-3.0-only AND BSD-3-Clause`, because the module `mailman` has code from an example of NetworkX.
+- The description of the package names only Git and GitHub as examples. Before, it also named YouTube, GitLab and BitBucket, but there was no code for them.
 - The requirements have minimum versions, not exact ones, and list only the packages that the code imports.
 
 ### Removed
@@ -83,26 +96,24 @@ Time:
 ### Added
 
 - The module `github_data`: it reads a GitHub repository into one file, continues if the connection drops, and counts from the file without internet, also until a date.
-- The license of NetworkX is in the packages.
-- The module `actions` needs only NetworkX: `pip install --no-deps platform_analysis networkx` is enough to read actions. The normal installation does not change.
 - The nodes of GitHub have a `kind`: `person`, `bot`, `organization`, `repository` or `unknown`. Bots are marked, not removed.
-- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives two networks of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet: their results do not change.
+- The module `actions`, a shared core that builds networks from a list of actions (who or what did what, on what, and when). It reads the format `openmeta-actions` 0.1 of OpenMetaPlatform, on which OpenMetaDesign is built. It gives two networks of people, with non-humans as an option, and a full network of people, non-humans and what they act on. Non-humans are the platform, outside services, bots and things that act. Git and GitHub do not use it yet. It needs only NetworkX: `pip install --no-deps platform_analysis networkx` is enough to use it.
 - `actions.load_openmeta_actions` reads actions that are already in memory: a dict, or JSON as text or bytes. It makes the same checks as `actions.read_openmeta_actions`, which reads a file.
 - Two networks of people in `actions.people_network`, which are never mixed:
   - `answered`, directed, the default: a message links its author to the person answered and to the people mentioned.
   - `took_part`, undirected: a message links its author to everybody who wrote before in the same discussion.
   - In both, a change links its author to everybody who changed the same item before. There is one link for each person, or one for each earlier message or change with `each_earlier=True`, as in 2017.
-  - When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things, with the type *deleted with it*. There is one link for each person and deletion. The rule is only for the platform, not for bots or outside services. The documentation has a section on it, "When the platform is between two people", and the figures of OpenMetaDesign show it.
+  - When a person deletes something and the platform deletes other things because of it, that person is linked to everybody who had changed those things, with the type *deleted with it*. There is one link for each person and deletion. The rule is only for the platform, not for bots or outside services.
   - A reply does not count also as joined. To invite and to remove people are only in the full network.
   - With `since` and `until` there are only the links of a period. They are calculated on the whole history.
   - Each network says which rule it uses, also in the saved GraphML file.
-- `github_data.discussions_network` gives `took_part` for the discussions of issues and pull requests of GitHub. **To compare platforms, use `took_part` on both.** The other results of Git and GitHub do not change.
+- `github_data.discussions_network` gives `took_part` for the discussions of issues and pull requests of GitHub. **To compare platforms, use `took_part` on both.**
 - The time series accept undirected networks, and keep who acts in the first column.
 - Automatic tests, with small invented data and no internet.
-- A page of the documentation on how interactions are counted, with a figure for each platform.
-- The README and a new page of the documentation, "Analysing a network", say what the library does and what it does not: it rebuilds the networks, and does not measure them. For measures, save the network as GraphML and open it with graph-tool, NetworkX, igraph or Gephi. The activity over time in `sna` is there to reproduce the charts of the 2017 article.
+- A page of the documentation on how interactions are counted, with the rules and a figure for each platform, and what works today.
+- `CITATION.cff`, which says how to cite the library.
+- A page of the documentation, "Analysing a network". The library rebuilds the networks, and does not measure them: for measures, save the network as GraphML and open it with graph-tool, NetworkX, igraph or Gephi. The activity over time in `sna` is there to reproduce the charts of the 2017 article.
 - The configuration of Read the Docs, `.readthedocs.yaml`.
-- The README is the page of the library on PyPI, with its images and links.
 - This changelog.
 
 ## 0.31 and earlier
