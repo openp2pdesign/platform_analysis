@@ -8,8 +8,8 @@ authors:
     given-names: "Massimo"
     orcid: "https://orcid.org/0000-0002-9391-6653"
 version: "0.40"
-# The DOI of version 0.40 goes here, when Zenodo gives it:
-# doi: "..."
+# The DOI for all versions
+doi: "10.5281/zenodo.598290"
 date-released: 2026-12-28
 license: LGPL-3.0-only
 repository-code: "https://github.com/openp2pdesign/platform_analysis"

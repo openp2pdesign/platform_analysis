@@ -7,6 +7,8 @@ import sys
 import types
 from glob import glob
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GITHUB = "https://github.com/openp2pdesign/platform_analysis/blob/master/"
 RAW = "https://raw.githubusercontent.com/openp2pdesign/platform_analysis/master/"
@@ -38,6 +40,7 @@ def test_all_addresses_on_pypi_are_complete(monkeypatch):
     assert [a for a in addresses if not re.match("https?://", a)] == []
 
 
+@pytest.mark.usefixtures("repository")
 def test_images_and_links_on_pypi_lead_to_files_that_exist(monkeypatch):
     text = description(monkeypatch)
     images = re.findall(r"!\[[^\]]*\]\(" + re.escape(RAW) + r"([^)]*)\)", text)
@@ -53,6 +56,7 @@ def test_only_the_addresses_change_on_pypi(monkeypatch):
     assert text.replace(RAW, "").replace(GITHUB, "") == read("README.md")
 
 
+@pytest.mark.usefixtures("repository")
 def test_read_the_docs_uses_files_that_exist():
     config = read(".readthedocs.yaml")
     assert re.search(r"^version: 2$", config, re.M)
@@ -62,6 +66,7 @@ def test_read_the_docs_uses_files_that_exist():
         assert os.path.isfile(os.path.join(ROOT, name)), name
 
 
+@pytest.mark.usefixtures("repository")
 def test_read_the_docs_installs_what_the_documentation_needs():
     config = read(".readthedocs.yaml")
     # Sphinx 9.2 needs Python 3.13, and nbsphinx needs pandoc
@@ -71,6 +76,7 @@ def test_read_the_docs_installs_what_the_documentation_needs():
     assert re.search(r"^    - method: pip\n      path: \.$", config, re.M)
 
 
+@pytest.mark.usefixtures("repository")
 def test_the_version_is_the_same_everywhere(monkeypatch):
     options = options_of_setup(monkeypatch)
     version = options["version"]
@@ -110,6 +116,7 @@ def test_no_empty_raw_blocks_in_the_documentation():
             assert block.startswith(" "), path
 
 
+@pytest.mark.usefixtures("repository")
 def test_the_license_has_the_same_words_in_the_files():
     headers = [path for path in glob(
         os.path.join(ROOT, "platform_analysis", "*.py")) if read(path)]

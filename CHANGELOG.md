@@ -75,7 +75,7 @@ Time:
 Packages:
 
 - The page of the library on PyPI shows its images, and its links work.
-- The source archive has the tests with their data. The tests of the documentation and of the packaging need the repository.
+- The source archive has the tests with their data. The tests that need the repository are skipped there.
 - Both packages have the license of NetworkX, because the module `mailman` has code from one of its examples.
 
 ### Changed

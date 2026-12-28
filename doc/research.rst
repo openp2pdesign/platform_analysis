@@ -31,8 +31,6 @@ Check also this post_ for an introduction to the paper.
 
 If you want to cite the module itself, cite the version that you used. For version 0.40:
 
-.. The DOI of version 0.40 goes here, in place of the address of GitHub
-
 .. raw:: html
 
    <div class="csl-bib-body"
@@ -43,7 +41,7 @@ If you want to cite the module itself, cite the version that you used. For versi
    <div class="csl-entry">
 
 Menichinelli, M. (2026). platform\_analysis (version 0.40) [computer
-software]. https://github.com/openp2pdesign/platform_analysis
+software]. https://doi.org/10.5281/zenodo.598290
 
 .. raw:: html
 
@@ -52,6 +50,8 @@ software]. https://github.com/openp2pdesign/platform_analysis
 .. raw:: html
 
    </div>
+
+This DOI leads to the newest version. Each version also has its own DOI on Zenodo: use that one when the exact version matters.
 
 For version 0.2:
 

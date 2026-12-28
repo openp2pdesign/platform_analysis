@@ -1,5 +1,6 @@
 import socket
 
+import os
 import pytest
 
 
@@ -12,3 +13,16 @@ def no_internet(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", blocked)
     monkeypatch.setattr(socket, "getaddrinfo", blocked)
+
+
+@pytest.fixture
+def repository():
+    """
+    For the tests that read files that are only in the repository. The source
+    archive has the file PKG-INFO, and the repository does not. In the
+    repository a missing file is still an error.
+    """
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if os.path.exists(os.path.join(root, "PKG-INFO")):
+        pytest.skip("needs files of the repository that are not in the "
+                    "source archive")

@@ -104,9 +104,9 @@ For the method, cite the article:
 
 For the software, cite the version that you used. For version 0.40:
 
-> Menichinelli, M. (2026). platform_analysis (version 0.40) [computer software]. https://github.com/openp2pdesign/platform_analysis
+> Menichinelli, M. (2026). platform_analysis (version 0.40) [computer software]. https://doi.org/10.5281/zenodo.598290
 
-<!-- When Zenodo gives the DOI of version 0.40, put it above, in place of the address of GitHub -->
+This DOI leads to the newest version. Each version also has its own DOI on Zenodo: use that one when the exact version matters.
 
 For version 0.2:
 

@@ -7,6 +7,8 @@ import re
 import sys
 from glob import glob
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Packages whose name is not the name of the module they provide
@@ -56,6 +58,7 @@ def test_actions_needs_only_networkx():
         assert found - sys.stdlib_module_names <= {"networkx"}, name
 
 
+@pytest.mark.usefixtures("repository")
 def test_requirements_txt():
     assert modules(read("requirements.txt").splitlines()) == imported()
 
@@ -88,6 +91,7 @@ def options_of_setup_py():
             return {k.arg: k.value for k in node.keywords}
 
 
+@pytest.mark.usefixtures("repository")
 def test_minimum_versions_are_the_same_everywhere():
     config = configparser.ConfigParser()
     config.read(os.path.join(ROOT, "setup.cfg"))
