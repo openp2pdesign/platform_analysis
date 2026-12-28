@@ -96,6 +96,24 @@ pip install . -r doc/readthedocs-requirements.txt
 python -m sphinx doc doc/_build/html
 ```
 
+## Publish a version
+
+For the maintainer. GitHub publishes the packages on PyPI, with the workflow [publish.yml](.github/workflows/publish.yml). It uses [trusted publishing](https://docs.pypi.org/trusted-publishers/), so there is no password or key.
+
+Only once:
+
+* On PyPI, in the settings of the project, under *Publishing*, add a GitHub publisher: owner `openp2pdesign`, repository `platform_analysis`, workflow `publish.yml`, environment `pypi`.
+* On GitHub, in the settings of the repository, create the environment `pypi`. If you add yourself as a required reviewer, nothing is published until you approve it.
+
+For each version:
+
+1. Write the new version in `setup.py` (also in `download_url`), `CITATION.cff`, `CHANGELOG.md`, and in the citations of this file, `doc/research.rst` and `doc/p_a.bib`.
+2. Merge into `master`, and publish a release on GitHub with the tag `v` and the version, for example `v0.40`. The workflow starts by itself.
+
+You can also start it by hand, for a tag that already exists: *Actions*, *Publish on PyPI*, *Run workflow*, from `master`. This is needed for `v0.40`, because that tag is older than the workflow.
+
+The workflow stops if the tag is not the version in `setup.py`, if the version is already on PyPI, or if a test fails. A version on PyPI cannot be replaced: to correct it, publish a new one.
+
 ## How to cite
 
 For the method, cite the article:

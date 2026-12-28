@@ -1,0 +1,90 @@
+# Publishes a version on PyPI, with trusted publishing: there is no key.
+# How to use it: see "Publish a version" in the README.
+
+name: Publish on PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to publish, for example v0.40"
+        required: true
+        type: string
+
+# Each job has only the permissions that it asks for
+permissions: {}
+
+env:
+  TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Get exactly the tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Check the version
+        run: |
+          version=$(sed -n "s/^ *version='\([^']*\)',$/\1/p" setup.py)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the version in setup.py is $version"
+            exit 1
+          fi
+          status=$(curl --silent --show-error --retry 3 --max-time 30 \
+            --output /dev/null --write-out '%{http_code}' \
+            "https://pypi.org/pypi/platform_analysis/$version/json")
+          if [ "$status" = 200 ]; then
+            echo "::error::Version $version is already on PyPI"
+            exit 1
+          elif [ "$status" != 404 ]; then
+            echo "::error::PyPI does not say if version $version is there (answer $status)"
+            exit 1
+          fi
+
+      - name: Install what the tests and the packages need
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt build twine
+
+      - name: Run all the tests
+        run: python -m pytest
+
+      - name: Build both packages
+        run: python -m build
+
+      - name: Check the packages
+        run: python -m twine check --strict dist/*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/platform_analysis/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
