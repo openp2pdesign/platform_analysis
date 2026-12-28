@@ -124,4 +124,6 @@ The figures use the font IBM Plex Sans, by IBM, under the [SIL Open Font License
 
 ## Credits
 
+From January 2016 to January 2018, this work was part of the project MAKE-IT, at IAAC | Fab City Research Lab, and received funding from the Horizon 2020 Programme of the European Union under grant agreement n° 688241 (https://cordis.europa.eu/project/id/688241). Versions 0.1 and 0.2 are from this period. The work before and after it did not receive this funding. This publication reflects only the author's view and the Union is not liable for any use that may be made of the information contained therein.
+
 [![](doc/images/from_30.png)](https://ec.europa.eu/digital-agenda/en/news/22-new-caps-projects-horizon-2020)
