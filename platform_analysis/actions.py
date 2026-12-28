@@ -8,6 +8,7 @@
 # License: LGPL-3.0-only
 #
 
+import copy
 import datetime
 import json
 import warnings
@@ -58,26 +59,67 @@ def read_openmeta_actions(filename):
             raise ValueError(
                 "%s is not a JSON file: %s" % (filename, error)) from error
 
+    return check_actions(data, filename)
+
+
+def load_openmeta_actions(data):
+    """
+    The same as read_openmeta_actions, for actions that are already in memory:
+    a dict, or JSON as text or bytes (in UTF-8). It does not read or write
+    files.
+
+    Returns a new dict, with real dates in the actions: the dict received does
+    not change. Wrong data give a ValueError that says why.
+    """
+
+    if isinstance(data, dict):
+        return check_actions(copy.deepcopy(data), "the actions")
+    if not isinstance(data, (str, bytes, bytearray)):
+        raise TypeError(
+            "load_openmeta_actions needs a dict, or JSON as text or bytes, "
+            "but it got %s. For a file, use read_openmeta_actions" %
+            type(data).__name__)
+
+    problem = None
+    try:
+        if not isinstance(data, str):
+            data = data.decode("utf-8")
+        data = json.loads(data)
+    except ValueError as error:
+        problem = str(error)
+    # Out of the except: the error of Python has a copy of the whole text
+    if problem is not None:
+        raise ValueError("the actions are not JSON: %s" % problem)
+
+    return check_actions(data, "the actions")
+
+
+def check_actions(data, name):
+    """
+    Check the content of a file with actions, and change the dates from text
+    to dates. The name, for the errors, says where the data come from.
+    """
+
     found = data.get("format") if isinstance(data, dict) else None
     if found != FORMAT:
         raise ValueError("%s: the format should be %s, but it is %r" % (
-            filename, FORMAT, found))
+            name, FORMAT, found))
     if data.get("formatVersion") not in VERSIONS:
         raise ValueError(
             "%s: this version of platform_analysis reads version %s of the "
             "format, but the file has version %r" % (
-                filename, " or ".join(VERSIONS), data.get("formatVersion")))
+                name, " or ".join(VERSIONS), data.get("formatVersion")))
     # Files do not have the name of the product yet, but they could
     if not isinstance(data.get("product") or "", str):
         raise ValueError("%s: the product should be a name, but it is %r" % (
-            filename, data["product"]))
+            name, data["product"]))
     if not isinstance(data.get("actions"), list):
-        raise ValueError("%s has no list of actions" % filename)
+        raise ValueError("%s has no list of actions" % name)
 
     ids = set()
     unknown = 0
     for number, action in enumerate(data["actions"], start=1):
-        where = "%s, action %d" % (filename, number)
+        where = "%s, action %d" % (name, number)
         if not isinstance(action, dict) or not isinstance(
                 action.get("id"), str):
             raise ValueError("%s has no id" % where)
@@ -94,7 +136,7 @@ def read_openmeta_actions(filename):
         warnings.warn(
             "%s: %d action%s with a person that the platform does not know. "
             "The networks leave these people out." % (
-                filename, unknown, "" if unknown == 1 else "s"), stacklevel=2)
+                name, unknown, "" if unknown == 1 else "s"), stacklevel=3)
 
     return data
 

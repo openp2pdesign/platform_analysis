@@ -381,6 +381,8 @@ You can try it with the file ``tests/data/actions-example.json`` of the source c
    OpenMetaDesign Actor (activity deleted) - changed the same item after - ben
    OpenMetaDesign Actor (activity deleted) - acted because of - ben
 
+**Without a file.** If the actions are already in memory, use ``actions.load_openmeta_actions(data)``. It accepts a dict, or JSON as text or bytes (in UTF-8), and gives the same result, with the same checks. It writes no file and does not change the dict. Its errors and warnings say *the actions* in place of the name of the file.
+
 **The networks of people.** To change an item is to create, edit, move or delete it, and the project itself is an item too. What happened stays in the network, also when its item is deleted later. Without ``non_humans=True`` there are only people, and no *acted because of*.
 
 **Deleted with it.** If Carla deletes an activity, the platform also deletes the flows joined to it. If Dora made one of them, Carla is linked to Dora. For the reason, see `When the platform is between two people`_.
@@ -413,7 +415,7 @@ Limits:
 
 * A person who only invites or removes people is not in the networks of people.
 * The date of an edit that was saved several times is the date of the last save.
-* The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` gives a warning.
+* The platform does not always know who did something. The networks leave these people out, and ``read_openmeta_actions`` and ``load_openmeta_actions`` give a warning.
 * A reply to a message that is not in the file gives no *replied to* link.
 * OpenMetaPlatform does not have replies in its discussions yet, so today a real file has no *replied to*: ``answered`` has only mentions and changes.
 * OpenMetaPlatform does not have bots or things that act yet. The code for them was tested with invented lists.

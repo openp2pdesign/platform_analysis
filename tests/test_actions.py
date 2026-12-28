@@ -4,6 +4,9 @@ import copy
 import datetime
 import json
 import os
+import pathlib
+import subprocess
+import sys
 from collections import Counter
 
 import networkx as nx
@@ -138,6 +141,138 @@ def test_an_action_without_a_key(load, example):
 def test_two_actions_with_the_same_id(load, example):
     example["actions"][3]["id"] = "a01"
     refused(load, example, "a01")
+
+
+# The same data, already in memory
+
+def in_memory(data):
+    """The three ways to give the data without a file."""
+    text = json.dumps(data, ensure_ascii=False)
+    return [data, text, text.encode("utf-8")]
+
+
+@pytest.mark.parametrize("path", [FULL, CODES])
+def test_the_same_networks_from_a_file_and_from_memory(path):
+    def networks(data):
+        graphs = [actions.full_network(data)] + [
+            actions.people_network(data, network=network, non_humans=True)
+            for network in ("answered", "took_part")]
+        return [(dict(graph.nodes(data=True)),
+                 list(graph.edges(keys=True, data=True))) for graph in graphs]
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    expected = actions.read_openmeta_actions(path)
+    for given in (json.loads(text), text, text.encode("utf-8")):
+        data = actions.load_openmeta_actions(given)
+        assert data == expected
+        assert networks(data) == networks(expected)
+
+
+def test_letters_of_all_kinds_from_memory(example):
+    example["people"][0]["username"] = "Zoè 日本"
+    for given in in_memory(example):
+        data = actions.load_openmeta_actions(given)
+        graph = actions.people_network(data)
+        assert graph.nodes[ANNA]["Label"] == "Zoè 日本"
+
+
+def test_the_dict_received_is_not_changed(example):
+    del example["actions"][0]["mentions"]
+    example["actions"].append(make(13, "person:", "edited", "flow:flo1"))
+    del example["actions"][-1]["actor"]["id"]
+    before = copy.deepcopy(example)
+    with pytest.warns(UserWarning):
+        data = actions.load_openmeta_actions(example)
+    assert example == before
+    assert data["actions"][0]["mentions"] == []
+    # And it can be read again
+    with pytest.warns(UserWarning):
+        assert actions.load_openmeta_actions(example) == data
+
+
+def wrong(change):
+    """The example, with something wrong."""
+    with open(FULL, encoding="utf-8") as f:
+        data = json.load(f)
+    change(data)
+    return data
+
+
+@pytest.mark.parametrize("data", [
+    {}, wrong(lambda d: d.update(format="other")),
+    wrong(lambda d: d.update(formatVersion="0.2")),
+    wrong(lambda d: d.update(product=3)),
+    wrong(lambda d: d.pop("actions")),
+    wrong(lambda d: d["actions"].append(None)),
+    wrong(lambda d: d["actions"][3].pop("id")),
+    wrong(lambda d: d["actions"][3].update(id="a01")),
+    wrong(lambda d: d["actions"][3].update(date="yesterday")),
+    wrong(lambda d: d["actions"][3].update(verb="liked")),
+    wrong(lambda d: d["actions"][3].update(actor=None)),
+    wrong(lambda d: d["actions"][3].update(mentions="ben"))])
+def test_the_same_errors_from_a_file_and_from_memory(tmp_path, data):
+    path = tmp_path / "actions.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError) as expected:
+        actions.read_openmeta_actions(str(path))
+    assert str(path) in str(expected.value)
+    for given in in_memory(data):
+        with pytest.raises(ValueError) as error:
+            actions.load_openmeta_actions(given)
+        assert str(error.value) == str(expected.value).replace(
+            str(path), "the actions")
+
+
+@pytest.mark.parametrize("given", [
+    '{"secret": "of Anna', b'{"secret": "of Anna', b'{"secret": "\xff"}', ""])
+def test_what_is_not_json_is_not_copied_in_the_error(given):
+    with pytest.raises(ValueError, match="^the actions are not JSON") as error:
+        actions.load_openmeta_actions(given)
+    assert "secret" not in str(error.value)
+    # The errors of Python keep the whole text
+    assert error.value.__cause__ is None
+    assert error.value.__context__ is None
+
+
+@pytest.mark.parametrize("given", [None, 3, [], pathlib.Path(FULL)])
+def test_other_types_are_refused(given):
+    with pytest.raises(TypeError) as error:
+        actions.load_openmeta_actions(given)
+    assert "load_openmeta_actions" in str(error.value)
+    assert "read_openmeta_actions" in str(error.value)
+    assert type(given).__name__ in str(error.value)
+
+
+def test_the_warning_from_memory(tmp_path, example):
+    example["actions"][3]["actor"]["id"] = None
+    path = tmp_path / "actions.json"
+    path.write_text(json.dumps(example), encoding="utf-8")
+    with pytest.warns(UserWarning) as expected:
+        actions.read_openmeta_actions(str(path))
+    for given in in_memory(example):
+        with pytest.warns(UserWarning) as found:
+            actions.load_openmeta_actions(given)
+        assert str(found[0].message) == str(expected[0].message).replace(
+            str(path), "the actions")
+        # Both show the line that calls the function
+        assert found[0].filename == expected[0].filename == __file__
+
+
+def test_from_memory_without_the_other_packages():
+    # As in the light installation: only networkx
+    code = (
+        "import sys\n"
+        "for name in ('pandas', 'github', 'dateutil', 'pydiscourse',\n"
+        "             'ratelimit', 'twitter', 'xmltodict'):\n"
+        "    sys.modules[name] = None\n"
+        "from platform_analysis import actions\n"
+        "data = actions.load_openmeta_actions(sys.stdin.buffer.read())\n"
+        "print(actions.people_network(data).number_of_edges())\n")
+    with open(FULL, "rb") as f:
+        result = subprocess.run(
+            [sys.executable, "-c", code], stdin=f, capture_output=True,
+            text=True, cwd=os.path.dirname(DATA[:-len("/data")]))
+    assert result.stdout == "4\n", result.stderr
 
 
 def test_unknown_people_give_a_warning(load, example):

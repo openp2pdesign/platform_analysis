@@ -12,6 +12,8 @@ The module ``actions`` needs only NetworkX. To read a list of actions and build 
 
 :code:`pip install --no-deps platform_analysis networkx`
 
+The actions can come from a file, with ``actions.read_openmeta_actions``, or from memory, with ``actions.load_openmeta_actions``.
+
 It needs a version of *platform_analysis* later than 0.31, because the module is not in the older ones. The other modules do not work with this installation. This includes ``sna``, which saves the GraphML files and makes the time series, because it needs pandas.
 
 
