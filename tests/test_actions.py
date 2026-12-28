@@ -595,6 +595,21 @@ def test_deleted_with_it_is_only_for_the_platform(load, example, who):
     assert pairs(took_part(data)) == Counter()
 
 
+def test_the_level_of_a_contradiction_gives_no_new_link(load, example):
+    # Carla chooses another element for the contradiction made by Fay. The
+    # platform calculates the level each time
+    item = "contradiction:c"
+    example["actions"] = [
+        make(1, FAY, "created", item),
+        make(2, PLATFORM, "edited", item, causedBy="x01"),
+        make(3, CARLA, "edited", item),
+        make(4, PLATFORM, "edited", item, causedBy="x03")]
+    data = load(example)
+    assert links(actions.people_network(data)) == Counter(
+        [(CARLA, FAY, CHANGED)])
+    assert pairs(took_part(data)) == Counter([(CARLA, FAY, CHANGED)])
+
+
 def test_deleted_with_it_in_a_period(load, example):
     # The platform deletes after midnight: the date is that of the person
     example["actions"] = [

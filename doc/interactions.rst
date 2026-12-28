@@ -350,7 +350,7 @@ OpenMetaDesign
 
 In the code, the types of (a) and (b) in ``took_part`` are *joined the discussion after* and *changed the same item after*. The type of the last rule, (e) in ``answered`` and (d) in ``took_part``, is *deleted with it*. Who invites a person is linked to that person only in the full network.
 
-**Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds the two networks of people and the full network from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code was tested with small invented files, not yet with the list of a real project.
+**Today: works.** The module ``actions`` reads the list of the actions of a project (who or what did what, on what, and when) and builds the two networks of people and the full network from it. The list is a JSON file in the format ``openmeta-actions``, version 0.1, of OpenMetaPlatform, on which OpenMetaDesign is built. It needs a version of the platform that can give this list, and only the owner and the admins of a project can get it. The code has automatic tests with small invented files. The reader was also tried with the list of one real, small project (13 actions, 2 people).
 
 .. code-block:: python
 
@@ -427,7 +427,7 @@ The platform often acts by itself because of what a person did. It creates a lin
 
 **It connects people.** Carla deletes an activity, and the platform deletes Dora's flow with it. Without the platform, Carla never touched Dora's work. There was an interaction between two people, and without a link it would be lost in a network with only people.
 
-**It reads or adds to what a person did**, without connecting anybody new. The platform calculates the level of a contradiction when somebody adds it, or changes one of its two elements. An outside service finds the place of an address. These give no new link between people. If somebody else had changed the same item before that person, the two are already linked by *changed the same item after*.
+**It reads or adds to what a person did**, without connecting anybody new. The platform calculates the level of a contradiction when somebody adds it, or edits it to choose another of its two elements. To edit an activity does not calculate the level again. An outside service finds the place of an address. These give no new link between people. If somebody else had changed the same item before that person, the two are already linked by *changed the same item after*. For example, if Fay made the contradiction and Carla chooses another element for it, Carla has edited Fay's contradiction, so Carla is already linked to Fay.
 
 .. list-table::
    :header-rows: 1
@@ -442,9 +442,9 @@ The platform often acts by itself because of what a person did. It creates a lin
    * - Carla adds a contradiction
      - The platform calculates its level
      - No new link
-   * - Carla changes an element of a contradiction
+   * - Carla chooses another element for Fay's contradiction
      - The platform calculates the level again
-     - No new link. Carla is already linked to who changed that element before, but not to who made the contradiction
+     - No new link. Carla is already linked to Fay, and to who else changed that contradiction before
    * - Carla changes the address of an activity
      - An outside service finds the place
      - No new link. Carla is already linked to who changed that activity before
